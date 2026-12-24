@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   ShieldCheck,
-  KeyRound,
   Menu,
   X,
   FileSearch,
@@ -30,8 +29,6 @@ export function Header() {
       sound.tick();
     }
   };
-
-  const isAdminArea = location.pathname.startsWith('/admin');
 
   return (
     <header className="site-header" role="banner">
@@ -91,16 +88,6 @@ export function Header() {
             <span>Private</span>
           </div>
 
-          <Link
-            to={isAdminArea ? '/admin/dashboard' : '/admin/login'}
-            onClick={() => sound.tick()}
-            className="header-staff-btn"
-            aria-label="Staff Casebook Portal"
-          >
-            <KeyRound size={14} aria-hidden="true" />
-            <span>{isAdminArea ? 'Console' : 'Staff'}</span>
-          </Link>
-
           <button
             type="button"
             className="mobile-menu-btn"
@@ -130,10 +117,6 @@ export function Header() {
           <NavLink to="/report-found" className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}>
             <PackagePlus size={16} aria-hidden="true" />
             <span>I Found Something</span>
-          </NavLink>
-          <NavLink to="/admin/login" className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}>
-            <KeyRound size={16} aria-hidden="true" />
-            <span>Staff Portal</span>
           </NavLink>
         </nav>
       )}

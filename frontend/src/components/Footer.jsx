@@ -25,7 +25,6 @@ export function Footer() {
               <li><Link to="/">Portal Overview</Link></li>
               <li><Link to="/report-lost">File a Lost Item Report</Link></li>
               <li><Link to="/report-found">Register a Found Item</Link></li>
-              <li><Link to="/admin/login">Staff Casebook Login</Link></li>
             </ul>
           </div>
 
