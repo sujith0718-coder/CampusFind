@@ -6,6 +6,7 @@ import { LandingPage } from './pages/LandingPage';
 import { LostReportPage } from './pages/LostReportPage';
 import { FoundQueryPage } from './pages/FoundQueryPage';
 import { SuccessPage } from './pages/SuccessPage';
+import { RulesPage } from './pages/RulesPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -29,6 +30,7 @@ export function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/report-lost" element={<LostReportPage />} />
           <Route path="/report-found" element={<FoundQueryPage />} />
+          <Route path="/rules" element={<RulesPage />} />
           <Route path="/success" element={<SuccessPage />} />
 
           {/* Protected Admin Routes */}

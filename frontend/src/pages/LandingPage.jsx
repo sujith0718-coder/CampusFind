@@ -132,8 +132,11 @@ export function LandingPage() {
 
           <div className="hero-trust-strip" aria-label="Privacy guarantees">
             <span className="trust-item"><EyeOff size={15} aria-hidden="true" /><span>No public listings</span></span>
-            <span className="trust-item"><UserCheck size={15} aria-hidden="true" /><span>Manual staff review</span></span>
-            <span className="trust-item"><Trash2 size={15} aria-hidden="true" /><span>Purged on return</span></span>
+            <span className="trust-item"><UserCheck size={15} aria-hidden="true" /><span>Email OTP verified</span></span>
+            <Link to="/rules" onClick={() => sound.tick()} className="trust-item trust-link">
+              <ShieldCheck size={15} aria-hidden="true" />
+              <span>Read Rules &amp; Guidelines</span>
+            </Link>
           </div>
         </div>
 
@@ -255,7 +258,7 @@ export function LandingPage() {
               </div>
               <h3 className="case-action-title">I Found Something</h3>
               <p className="case-action-desc">
-                Snap a photo, log the spot, and drop it off at Room 102.
+                Snap a photo, log the spot, and submit it to the Students&rsquo; Union Admin Room within 2 hours.
               </p>
             </div>
             <span className="btn btn-primary btn-full">
@@ -329,8 +332,14 @@ export function LandingPage() {
           </h2>
           <p className="charter-lead" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
             <Building2 size={16} aria-hidden="true" />
-            <span>Physical drop-off &amp; pickup: Admin Office, Room 102</span>
+            <span>Handover: Students&rsquo; Union Administration Room (within 2 hours)</span>
           </p>
+          <div style={{ marginTop: '1rem' }}>
+            <Link to="/rules" onClick={() => sound.tick()} className="btn btn-secondary btn-sm">
+              <span>Read Rules &amp; Guidelines</span>
+              <ArrowRight size={15} className="arrow-glide" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
 
         <ul className="charter-list">

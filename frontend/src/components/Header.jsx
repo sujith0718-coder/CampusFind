@@ -7,6 +7,7 @@ import {
   FileSearch,
   PackagePlus,
   Home,
+  ScrollText,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -69,6 +70,13 @@ export function Header() {
           >
             Found
           </NavLink>
+          <NavLink
+            to="/rules"
+            onClick={() => sound.tick()}
+            className={({ isActive }) => `header-nav-link ${isActive ? 'is-active' : ''}`}
+          >
+            Rules
+          </NavLink>
         </nav>
 
         <div className="header-right">
@@ -117,6 +125,10 @@ export function Header() {
           <NavLink to="/report-found" className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}>
             <PackagePlus size={16} aria-hidden="true" />
             <span>I Found Something</span>
+          </NavLink>
+          <NavLink to="/rules" className={({ isActive }) => `mobile-nav-link ${isActive ? 'is-active' : ''}`}>
+            <ScrollText size={16} aria-hidden="true" />
+            <span>Rules &amp; Guidelines</span>
           </NavLink>
         </nav>
       )}
