@@ -4,7 +4,9 @@
 
 CampusFind is a privacy-first campus lost-and-found reporting and case-management platform designed with a calm, editorial **Modern Detective / Casebook** interface.
 
-## Core Privacy Guarantee
+- `frontend/` — React.js Public Portal (Sujith)
+- `backend/` — Core Express REST APIs 
+- `admin/` — Admin Dashboard & API
 
 CampusFind is **not** a public lost-and-found bulletin board. There are:
 - **No** public lost-item or found-item catalogues
