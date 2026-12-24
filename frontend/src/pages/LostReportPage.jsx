@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { WhatHappensNext } from '../components/WhatHappensNext';
 import { FormSectionIndicator } from '../components/FormSectionIndicator';
+import { EmailOtpVerification } from '../components/EmailOtpVerification';
 import { submitLostReport, extractErrorMessage } from '../api/apiClient';
 import {
   ITEM_CATEGORIES,
@@ -14,7 +15,6 @@ import {
   validatePhone,
   validateImageFile,
 } from '../utils/constants';
-import { sound } from '../utils/sounds';
 import {
   User,
   Package,
@@ -52,12 +52,20 @@ export function LostReportPage() {
   });
 
   const [itemImage, setItemImage] = useState(null);
+  const [emailVerificationToken, setEmailVerificationToken] = useState('');
+  const [verifiedEmail, setVerifiedEmail] = useState('');
+  const [acceptedRules, setAcceptedRules] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(null);
 
   const errorKeys = Object.keys(errors).filter((k) => Boolean(errors[k]));
+  const isEmailVerified = Boolean(
+    emailVerificationToken &&
+      verifiedEmail &&
+      formData.studentEmail.trim().toLowerCase() === verifiedEmail
+  );
 
   // Live completion tracking for interactive progress bar & section checkmarks
   const completedSections = useMemo(
@@ -66,7 +74,8 @@ export function LostReportPage() {
         formData.studentName.trim() &&
           formData.studentRollNumber.trim() &&
           formData.studentEmail.trim() &&
-          formData.studentPhone.trim()
+          formData.studentPhone.trim() &&
+          isEmailVerified
       ),
       Boolean(
         formData.itemName.trim() &&
@@ -76,7 +85,7 @@ export function LostReportPage() {
       Boolean(formData.approxLostTime && formData.approxLostLocation.trim()),
       Boolean(itemImage),
     ],
-    [formData, itemImage]
+    [formData, itemImage, isEmailVerified]
   );
 
   const completionPct = useMemo(() => {
@@ -85,21 +94,22 @@ export function LostReportPage() {
       formData.studentRollNumber.trim(),
       formData.studentEmail.trim(),
       formData.studentPhone.trim(),
+      isEmailVerified,
       formData.itemName.trim(),
       formData.itemCategory,
       formData.itemCharacteristics.trim(),
       formData.approxLostTime,
       formData.approxLostLocation.trim(),
+      acceptedRules,
     ];
     const done = requiredValues.filter(Boolean).length;
     return Math.round((done / requiredValues.length) * 100);
-  }, [formData]);
+  }, [formData, isEmailVerified, acceptedRules]);
 
   const completedCount = completedSections.filter(Boolean).length;
   const prevDoneRef = useRef(0);
   useEffect(() => {
     if (completedCount > prevDoneRef.current) {
-      sound.check();
     }
     prevDoneRef.current = completedCount;
   }, [completedCount]);
@@ -155,6 +165,14 @@ export function LostReportPage() {
       if (imgErr) newErrors.itemImage = imgErr;
     }
 
+    if (!isEmailVerified) {
+      newErrors.emailOtp = 'Verify your email with the 6-digit OTP code before submitting.';
+    }
+
+    if (!acceptedRules) {
+      newErrors.acceptedRules = 'Please read and accept the Rules & Guidelines before submitting.';
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -165,7 +183,6 @@ export function LostReportPage() {
     setServerError('');
 
     if (!validateForm()) {
-      sound.error();
       requestAnimationFrame(() => errorSummaryRef.current?.focus());
       return;
     }
@@ -176,7 +193,7 @@ export function LostReportPage() {
 
     try {
       const result = await submitLostReport(
-        { ...formData, itemImage },
+        { ...formData, itemImage, emailVerificationToken },
         { onUploadProgress: itemImage ? (pct) => setUploadProgress(pct) : undefined }
       );
 
@@ -194,14 +211,15 @@ export function LostReportPage() {
       } catch {
         // ignore storage errors
       }
-
-      sound.stamp();
       navigate('/success', { state: confirmation, replace: true });
     } catch (err) {
-      sound.error();
       setServerError(
         extractErrorMessage(err, 'Could not submit. Your details are saved — try again.')
       );
+      if (err?.response?.status === 403) {
+        setEmailVerificationToken('');
+        setVerifiedEmail('');
+      }
       window.scrollTo({ top: 80, behavior: 'smooth' });
     } finally {
       submittingRef.current = false;
@@ -283,6 +301,24 @@ export function LostReportPage() {
                 <FormField id="studentEmail" label="College email" type="email" value={formData.studentEmail} onChange={handleChange} error={errors.studentEmail} required maxLength={180} placeholder="you@campus.edu" autoComplete="email" disabled={isSubmitting} />
                 <FormField id="studentPhone" label="Phone" type="tel" value={formData.studentPhone} onChange={handleChange} error={errors.studentPhone} required maxLength={20} placeholder="+91 98765 43210" autoComplete="tel" disabled={isSubmitting} />
               </div>
+
+              <EmailOtpVerification
+                email={formData.studentEmail}
+                purpose="lost"
+                verificationToken={emailVerificationToken}
+                verifiedEmail={verifiedEmail}
+                error={errors.emailOtp}
+                disabled={isSubmitting}
+                onVerified={({ email, token }) => {
+                  setVerifiedEmail(email);
+                  setEmailVerificationToken(token);
+                  setErrors((prev) => ({ ...prev, emailOtp: '' }));
+                }}
+                onReset={() => {
+                  setVerifiedEmail('');
+                  setEmailVerificationToken('');
+                }}
+              />
             </section>
 
             <section className="form-section" aria-labelledby="lost-sec-item">
@@ -315,7 +351,6 @@ export function LostReportPage() {
                         type="button"
                         className={`quick-chip ${formData.approxLostLocation === loc ? 'is-selected' : ''}`}
                         onClick={() => {
-                          sound.tick();
                           setFormData((prev) => ({ ...prev, approxLostLocation: loc }));
                           if (errors.approxLostLocation) setErrors((prev) => ({ ...prev, approxLostLocation: '' }));
                         }}
@@ -339,7 +374,6 @@ export function LostReportPage() {
                 label="Reference photo"
                 file={itemImage}
                 onChange={(file) => {
-                  sound.paper();
                   setItemImage(file);
                 }}
                 onRemove={() => setItemImage(null)}
@@ -351,6 +385,34 @@ export function LostReportPage() {
             </section>
 
             <WhatHappensNext variant="lost" />
+
+            <div className="rules-agree-wrap">
+              <label className={`rules-agree-box ${errors.acceptedRules ? 'has-error' : ''}`} htmlFor="acceptedRules">
+                <input
+                  id="acceptedRules"
+                  type="checkbox"
+                  checked={acceptedRules}
+                  onChange={(e) => {
+                    setAcceptedRules(e.target.checked);
+                    if (errors.acceptedRules) setErrors((prev) => ({ ...prev, acceptedRules: '' }));
+                  }}
+                  disabled={isSubmitting}
+                />
+                <span>
+                  I have read and agree to the{' '}
+                  <Link to="/rules" target="_blank" rel="noopener noreferrer" className="rules-agree-link">
+                    Rules &amp; Guidelines
+                  </Link>{' '}
+                  for requesting a lost item.
+                </span>
+              </label>
+              {errors.acceptedRules && (
+                <div className="error-text" role="alert" style={{ marginTop: '0.4rem' }}>
+                  <AlertCircle size={14} aria-hidden="true" />
+                  <span>{errors.acceptedRules}</span>
+                </div>
+              )}
+            </div>
 
             {uploadProgress !== null && (
               <div className="upload-progress-wrap" role="status" aria-live="polite">

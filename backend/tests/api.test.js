@@ -297,4 +297,99 @@ describe('CampusFind API security, validation & error handling', () => {
     const body = await res.json();
     assert.match(body.message, /Full name is required/i);
   });
+
+  it('validates /api/otp/request and /api/otp/verify inputs and fails closed without email provider', async () => {
+    const badEmail = await fetch(`${baseUrl}/api/otp/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'not-an-email', purpose: 'lost' }),
+    });
+    assert.equal(badEmail.status, 400);
+
+    const badPurpose = await fetch(`${baseUrl}/api/otp/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'student@campus.edu', purpose: 'admin' }),
+    });
+    assert.equal(badPurpose.status, 400);
+
+    const prevResend = process.env.RESEND_API_KEY;
+    const prevSmtp = process.env.SMTP_HOST;
+    const prevDev = process.env.OTP_DEV_MODE;
+    delete process.env.RESEND_API_KEY;
+    delete process.env.SMTP_HOST;
+    delete process.env.OTP_DEV_MODE;
+    try {
+      const noProvider = await fetch(`${baseUrl}/api/otp/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'student@campus.edu', purpose: 'lost' }),
+      });
+      assert.equal(noProvider.status, 503);
+    } finally {
+      if (prevResend !== undefined) process.env.RESEND_API_KEY = prevResend;
+      if (prevSmtp !== undefined) process.env.SMTP_HOST = prevSmtp;
+      if (prevDev !== undefined) process.env.OTP_DEV_MODE = prevDev;
+    }
+
+    const badCode = await fetch(`${baseUrl}/api/otp/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'student@campus.edu', purpose: 'lost', code: '12ab' }),
+    });
+    assert.equal(badCode.status, 400);
+  });
+
+  it('rejects lost and found submissions without a matching emailVerificationToken', async () => {
+    const lostNoToken = new FormData();
+    lostNoToken.append('studentName', 'Synthetic Student');
+    lostNoToken.append('studentRollNumber', '99XX001');
+    lostNoToken.append('studentEmail', 'synthetic@example.edu');
+    lostNoToken.append('studentPhone', '+91 99999 88888');
+    lostNoToken.append('itemName', 'Synthetic Notebook');
+    lostNoToken.append('itemCategory', 'Books & Stationery');
+    lostNoToken.append('itemCharacteristics', 'Spiral blue cover');
+    lostNoToken.append('approxLostTime', new Date().toISOString());
+    lostNoToken.append('approxLostLocation', 'Library');
+
+    const r1 = await fetch(`${baseUrl}/api/reports/lost`, { method: 'POST', body: lostNoToken });
+    assert.equal(r1.status, 403);
+    const b1 = await r1.json();
+    assert.match(b1.message, /OTP verification is required/i);
+
+    // Wrong email inside signed token must be rejected
+    const wrongEmailToken = jwt.sign(
+      { type: 'email_otp_verified', email: 'other@example.edu', purpose: 'lost', jti: 'test-jti-1' },
+      process.env.JWT_SECRET,
+      { algorithm: 'HS256', expiresIn: '5m' }
+    );
+    lostNoToken.append('emailVerificationToken', wrongEmailToken);
+    const r2 = await fetch(`${baseUrl}/api/reports/lost`, { method: 'POST', body: lostNoToken });
+    assert.equal(r2.status, 403);
+    const b2 = await r2.json();
+    assert.match(b2.message, /does not match/i);
+
+    // Found endpoint must reject wrong-purpose ('lost') token
+    const lostPurposeToken = jwt.sign(
+      { type: 'email_otp_verified', email: 'finder@example.edu', purpose: 'lost', jti: 'test-jti-2' },
+      process.env.JWT_SECRET,
+      { algorithm: 'HS256', expiresIn: '5m' }
+    );
+    const foundForm = new FormData();
+    foundForm.append('name', 'Synthetic Finder');
+    foundForm.append('rollNumber', '99XX002');
+    foundForm.append('email', 'finder@example.edu');
+    foundForm.append('phone', '+91 99999 77777');
+    foundForm.append('itemName', 'Synthetic Watch');
+    foundForm.append('category', 'Accessories & Jewellery');
+    foundForm.append('characteristics', 'Steel strap');
+    foundForm.append('location', 'Canteen');
+    foundForm.append('itemImage', makePngBlob(), 'watch.png');
+    foundForm.append('emailVerificationToken', lostPurposeToken);
+
+    const r3 = await fetch(`${baseUrl}/api/reports/found`, { method: 'POST', body: foundForm });
+    assert.equal(r3.status, 403);
+    const b3 = await r3.json();
+    assert.match(b3.message, /does not match/i);
+  });
 });

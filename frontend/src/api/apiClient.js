@@ -31,6 +31,31 @@ export function extractErrorMessage(err, fallback = 'An unexpected error occurre
 }
 
 /**
+ * Request a 6-digit Email OTP verification code
+ * POST /api/otp/request
+ */
+export async function requestEmailOtp({ email, purpose }) {
+  const response = await apiClient.post('/api/otp/request', {
+    email: email.trim(),
+    purpose,
+  });
+  return response.data;
+}
+
+/**
+ * Verify a 6-digit Email OTP code
+ * POST /api/otp/verify
+ */
+export async function verifyEmailOtp({ email, purpose, code }) {
+  const response = await apiClient.post('/api/otp/verify', {
+    email: email.trim(),
+    purpose,
+    code: code.trim(),
+  });
+  return response.data;
+}
+
+/**
  * Submit Lost Item Report
  * POST /api/reports/lost
  */
@@ -44,6 +69,7 @@ export async function submitLostReport(payload, { onUploadProgress } = {}) {
   formData.append('itemName', payload.itemName.trim());
   formData.append('itemCategory', payload.itemCategory);
   formData.append('itemCharacteristics', payload.itemCharacteristics.trim());
+  formData.append('emailVerificationToken', payload.emailVerificationToken || '');
 
   if (payload.approxLostTime) {
     const parsed = new Date(payload.approxLostTime);
@@ -87,6 +113,7 @@ export async function submitFoundQuery(payload, { onUploadProgress } = {}) {
   formData.append('category', payload.category);
   formData.append('characteristics', payload.characteristics.trim());
   formData.append('location', payload.location.trim());
+  formData.append('emailVerificationToken', payload.emailVerificationToken || '');
 
   if (payload.itemImage instanceof File) {
     formData.append('itemImage', payload.itemImage);

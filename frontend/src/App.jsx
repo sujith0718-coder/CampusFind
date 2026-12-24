@@ -6,6 +6,7 @@ import { LandingPage } from './pages/LandingPage';
 import { LostReportPage } from './pages/LostReportPage';
 import { FoundQueryPage } from './pages/FoundQueryPage';
 import { SuccessPage } from './pages/SuccessPage';
+import { RulesPage } from './pages/RulesPage';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -13,6 +14,9 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 export function App() {
   const location = useLocation();
   const isDashboard = location.pathname.startsWith('/admin/dashboard');
+  const normalizedPath = location.pathname.replace(/\/+$/, '').toLowerCase();
+  const hideFooter =
+    normalizedPath === '/report-lost' || normalizedPath === '/report-found';
 
   return (
     <div className="app-container">
@@ -29,6 +33,7 @@ export function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/report-lost" element={<LostReportPage />} />
           <Route path="/report-found" element={<FoundQueryPage />} />
+          <Route path="/rules" element={<RulesPage />} />
           <Route path="/success" element={<SuccessPage />} />
 
           {/* Protected Admin Routes */}
@@ -45,7 +50,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <Footer />
+      {!hideFooter && <Footer />}
     </div>
   );
 }

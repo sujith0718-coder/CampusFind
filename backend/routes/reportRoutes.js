@@ -1,9 +1,11 @@
 const express = require('express');
 const fs = require('fs');
+const jwt = require('jsonwebtoken');
 const { upload } = require('../middleware/upload');
 const { createRateLimiter } = require('../middleware/rateLimit');
 const LostReport = require('../models/LostReport');
 const FoundQuery = require('../models/FoundQuery');
+const UsedVerificationToken = require('../models/UsedVerificationToken');
 const { ITEM_CATEGORIES, FIELD_LIMITS } = require('../utils/constants');
 const {
   generateReferenceNumber,
@@ -98,6 +100,67 @@ function handleMulterUpload(uploadMiddleware) {
       return next();
     });
   };
+}
+
+/**
+ * Validates the signed email OTP verification token WITHOUT consuming it yet.
+ */
+function checkEmailVerificationToken(token, { expectedEmail, expectedPurpose }) {
+  if (!token || typeof token !== 'string' || !token.trim()) {
+    return { ok: false, status: 403, message: 'Email OTP verification is required before submitting.' };
+  }
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    return { ok: false, status: 500, message: 'Verification service configuration is unavailable.' };
+  }
+  try {
+    const decoded = jwt.verify(token.trim(), secret, { algorithms: ['HS256'] });
+    if (
+      !decoded ||
+      decoded.type !== 'email_otp_verified' ||
+      decoded.purpose !== expectedPurpose ||
+      !decoded.jti ||
+      !decoded.email ||
+      decoded.email.toLowerCase() !== expectedEmail.toLowerCase()
+    ) {
+      return {
+        ok: false,
+        status: 403,
+        message: 'Email verification does not match this email address or form. Please verify again.',
+      };
+    }
+    return {
+      ok: true,
+      jti: decoded.jti,
+      purpose: decoded.purpose,
+      expiresAt: decoded.exp ? new Date(decoded.exp * 1000) : new Date(Date.now() + 15 * 60 * 1000),
+    };
+  } catch {
+    return {
+      ok: false,
+      status: 403,
+      message: 'Your email verification has expired or is invalid. Please verify your email again.',
+    };
+  }
+}
+
+/**
+ * Atomically marks a verification token JTI as used so it cannot be replayed.
+ */
+async function consumeEmailTokenJti({ jti, purpose, expiresAt }) {
+  try {
+    await UsedVerificationToken.create({ jti, purpose, expiresAt });
+    return { ok: true };
+  } catch (err) {
+    if (err && err.code === 11000) {
+      return {
+        ok: false,
+        status: 403,
+        message: 'This email verification has already been used. Please request a new code.',
+      };
+    }
+    throw err;
+  }
 }
 
 /**
@@ -215,6 +278,29 @@ router.post(
           status: 'fail',
           message: errors[0],
           errors,
+        });
+      }
+
+      // Enforce server-side email OTP verification (validate before consuming)
+      const tokenCheck = checkEmailVerificationToken(body.emailVerificationToken, {
+        expectedEmail: studentEmail,
+        expectedPurpose: 'lost',
+      });
+      if (!tokenCheck.ok) {
+        safeUnlink(uploadedFilePath);
+        return res.status(tokenCheck.status).json({
+          status: 'fail',
+          message: tokenCheck.message,
+        });
+      }
+
+      // Consume token atomically right before saving (prevents replay / duplicate reports)
+      const consumed = await consumeEmailTokenJti(tokenCheck);
+      if (!consumed.ok) {
+        safeUnlink(uploadedFilePath);
+        return res.status(consumed.status).json({
+          status: 'fail',
+          message: consumed.message,
         });
       }
 
@@ -348,6 +434,29 @@ router.post(
           status: 'fail',
           message: errors[0],
           errors,
+        });
+      }
+
+      // Enforce server-side email OTP verification (validate before consuming)
+      const tokenCheck = checkEmailVerificationToken(body.emailVerificationToken, {
+        expectedEmail: email,
+        expectedPurpose: 'found',
+      });
+      if (!tokenCheck.ok) {
+        cleanupFiles();
+        return res.status(tokenCheck.status).json({
+          status: 'fail',
+          message: tokenCheck.message,
+        });
+      }
+
+      // Consume token atomically right before saving (prevents replay / duplicate reports)
+      const consumed = await consumeEmailTokenJti(tokenCheck);
+      if (!consumed.ok) {
+        cleanupFiles();
+        return res.status(consumed.status).json({
+          status: 'fail',
+          message: consumed.message,
         });
       }
 

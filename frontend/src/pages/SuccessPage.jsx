@@ -10,7 +10,6 @@ import {
   FileSearch,
   PackagePlus,
 } from 'lucide-react';
-import { sound } from '../utils/sounds';
 
 export function SuccessPage() {
   const location = useLocation();
@@ -44,7 +43,6 @@ export function SuccessPage() {
     if (!referenceNumber) return;
     try {
       await navigator.clipboard.writeText(referenceNumber);
-      sound.copy();
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -65,7 +63,9 @@ export function SuccessPage() {
           {isFound ? 'Found item logged' : 'Lost report filed'}
         </h1>
         <p className="success-submessage">
-          {isFound ? 'Save your code and drop the item at Room 102.' : 'Save your code — staff will reach out only on a match.'}
+          {isFound
+            ? "Save your code and submit the item to the Students' Union Administration Room within 2 hours."
+            : 'Save your code — staff will reach out only on a match.'}
         </p>
 
         {referenceNumber && (
@@ -92,7 +92,7 @@ export function SuccessPage() {
           <div className="alert-box alert-warning" style={{ marginBottom: 0 }}>
             <Building2 size={18} className="alert-icon" aria-hidden="true" />
             <div className="alert-content">
-              <strong>Drop off at Room 102</strong> with ref <strong>{referenceNumber || 'above'}</strong>.
+              <strong>Submit within 2 hours</strong> to the <strong>Students&rsquo; Union Administration Room</strong> with ref <strong>{referenceNumber || 'above'}</strong>.
             </div>
           </div>
         ) : (

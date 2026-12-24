@@ -1,7 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { UploadCloud, X, RefreshCw, CheckCircle2, AlertCircle, FileImage } from 'lucide-react';
 import { validateImageFile } from '../utils/constants';
-import { sound } from '../utils/sounds';
 
 export function FileUpload({
   id,
@@ -36,7 +35,6 @@ export function FileUpload({
     if (!candidate) return;
     const validationErr = validateImageFile(candidate, { required });
     if (validationErr) {
-      sound.error();
       if (inputRef.current) inputRef.current.value = '';
       if (onValidationError) {
         onValidationError(validationErr);

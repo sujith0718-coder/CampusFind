@@ -5,6 +5,7 @@ require('dotenv').config();
 
 const adminRoutes = require('./routes/adminRoutes');
 const reportRoutes = require('./routes/reportRoutes');
+const otpRoutes = require('./routes/otpRoutes');
 const { supportsTransactions } = require('./utils/security');
 
 const app = express();
@@ -80,6 +81,7 @@ function requireDatabaseConnection(req, res, next) {
 // Mount Routes
 app.use('/api/admin', requireDatabaseConnection, adminRoutes);
 app.use('/api/reports', requireDatabaseConnection, reportRoutes);
+app.use('/api/otp', requireDatabaseConnection, otpRoutes);
 
 // Catch-all 404 for unknown API endpoints
 app.use('/api/*', (req, res) => {

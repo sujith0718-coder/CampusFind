@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { WhatHappensNext } from '../components/WhatHappensNext';
 import { FormSectionIndicator } from '../components/FormSectionIndicator';
+import { EmailOtpVerification } from '../components/EmailOtpVerification';
 import { submitFoundQuery, extractErrorMessage } from '../api/apiClient';
 import {
   ITEM_CATEGORIES,
@@ -14,7 +15,6 @@ import {
   validatePhone,
   validateImageFile,
 } from '../utils/constants';
-import { sound } from '../utils/sounds';
 import {
   User,
   PackageCheck,
@@ -47,12 +47,20 @@ export function FoundQueryPage() {
 
   const [itemImage, setItemImage] = useState(null);
   const [locationImage, setLocationImage] = useState(null);
+  const [emailVerificationToken, setEmailVerificationToken] = useState('');
+  const [verifiedEmail, setVerifiedEmail] = useState('');
+  const [acceptedRules, setAcceptedRules] = useState(false);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(null);
 
   const errorKeys = Object.keys(errors).filter((k) => Boolean(errors[k]));
+  const isEmailVerified = Boolean(
+    emailVerificationToken &&
+      verifiedEmail &&
+      formData.email.trim().toLowerCase() === verifiedEmail
+  );
 
   const completedSections = useMemo(
     () => [
@@ -60,7 +68,8 @@ export function FoundQueryPage() {
         formData.name.trim() &&
           formData.rollNumber.trim() &&
           formData.email.trim() &&
-          formData.phone.trim()
+          formData.phone.trim() &&
+          isEmailVerified
       ),
       Boolean(
         formData.itemName.trim() &&
@@ -70,7 +79,7 @@ export function FoundQueryPage() {
       Boolean(formData.location.trim()),
       Boolean(itemImage),
     ],
-    [formData, itemImage]
+    [formData, itemImage, isEmailVerified]
   );
 
   const completionPct = useMemo(() => {
@@ -79,21 +88,22 @@ export function FoundQueryPage() {
       formData.rollNumber.trim(),
       formData.email.trim(),
       formData.phone.trim(),
+      isEmailVerified,
       formData.itemName.trim(),
       formData.category,
       formData.characteristics.trim(),
       formData.location.trim(),
       itemImage,
+      acceptedRules,
     ];
     const done = requiredValues.filter(Boolean).length;
     return Math.round((done / requiredValues.length) * 100);
-  }, [formData, itemImage]);
+  }, [formData, itemImage, isEmailVerified, acceptedRules]);
 
   const completedCount = completedSections.filter(Boolean).length;
   const prevDoneRef = useRef(0);
   useEffect(() => {
     if (completedCount > prevDoneRef.current) {
-      sound.check();
     }
     prevDoneRef.current = completedCount;
   }, [completedCount]);
@@ -138,6 +148,14 @@ export function FoundQueryPage() {
       if (locImgErr) newErrors.locationImage = locImgErr;
     }
 
+    if (!isEmailVerified) {
+      newErrors.emailOtp = 'Verify your email with the 6-digit OTP code before submitting.';
+    }
+
+    if (!acceptedRules) {
+      newErrors.acceptedRules = 'Please read and accept the Rules & Guidelines before submitting.';
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -148,7 +166,6 @@ export function FoundQueryPage() {
     setServerError('');
 
     if (!validateForm()) {
-      sound.error();
       requestAnimationFrame(() => errorSummaryRef.current?.focus());
       return;
     }
@@ -159,13 +176,13 @@ export function FoundQueryPage() {
 
     try {
       const result = await submitFoundQuery(
-        { ...formData, itemImage, locationImage },
+        { ...formData, itemImage, locationImage, emailVerificationToken },
         { onUploadProgress: (pct) => setUploadProgress(pct) }
       );
 
       const confirmation = {
         type: 'found',
-        message: result?.message || 'Query submitted. Hand the item to Room 102.',
+        message: result?.message || "Query submitted. Submit the item to the Students' Union Administration Room within 2 hours.",
         referenceNumber: result?.referenceNumber || '',
         queryId: result?.queryId || '',
         submittedAt: new Date().toISOString(),
@@ -177,14 +194,15 @@ export function FoundQueryPage() {
       } catch {
         // ignore storage errors
       }
-
-      sound.stamp();
       navigate('/success', { state: confirmation, replace: true });
     } catch (err) {
-      sound.error();
       setServerError(
         extractErrorMessage(err, 'Could not register item. Your details are saved — try again.')
       );
+      if (err?.response?.status === 403) {
+        setEmailVerificationToken('');
+        setVerifiedEmail('');
+      }
       window.scrollTo({ top: 80, behavior: 'smooth' });
     } finally {
       submittingRef.current = false;
@@ -220,14 +238,14 @@ export function FoundQueryPage() {
               </span>
             </div>
             <h1 className="form-title">Register a found item</h1>
-            <p className="form-subtitle">Log the item privately, then drop it off at Room 102.</p>
+            <p className="form-subtitle">Log the item privately, then submit it within 2 hours.</p>
             <FormSectionIndicator steps={FORM_STEPS} completed={completedSections} />
           </header>
 
           <div className="handover-notice" role="note">
             <Building2 size={18} aria-hidden="true" />
             <div>
-              <strong>Drop-off:</strong> Admin Office, <strong>Room 102</strong> (bring the item after submitting).
+              <strong>2-Hour Handover Rule:</strong> Submit the physical item to the <strong>Students&rsquo; Union Administration Room</strong> within 2 hours of submitting this report.
             </div>
           </div>
 
@@ -273,6 +291,24 @@ export function FoundQueryPage() {
                 <FormField id="email" label="College email" type="email" value={formData.email} onChange={handleChange} error={errors.email} required maxLength={180} placeholder="you@campus.edu" autoComplete="email" disabled={isSubmitting} />
                 <FormField id="phone" label="Phone" type="tel" value={formData.phone} onChange={handleChange} error={errors.phone} required maxLength={20} placeholder="+91 98765 12345" autoComplete="tel" disabled={isSubmitting} />
               </div>
+
+              <EmailOtpVerification
+                email={formData.email}
+                purpose="found"
+                verificationToken={emailVerificationToken}
+                verifiedEmail={verifiedEmail}
+                error={errors.emailOtp}
+                disabled={isSubmitting}
+                onVerified={({ email, token }) => {
+                  setVerifiedEmail(email);
+                  setEmailVerificationToken(token);
+                  setErrors((prev) => ({ ...prev, emailOtp: '' }));
+                }}
+                onReset={() => {
+                  setVerifiedEmail('');
+                  setEmailVerificationToken('');
+                }}
+              />
             </section>
 
             <section className="form-section" aria-labelledby="found-sec-item">
@@ -302,7 +338,6 @@ export function FoundQueryPage() {
                     type="button"
                     className={`quick-chip ${formData.location === loc ? 'is-selected' : ''}`}
                     onClick={() => {
-                      sound.tick();
                       setFormData((prev) => ({ ...prev, location: loc }));
                       if (errors.location) setErrors((prev) => ({ ...prev, location: '' }));
                     }}
@@ -325,7 +360,6 @@ export function FoundQueryPage() {
                   label="Item photo"
                   file={itemImage}
                   onChange={(file) => {
-                    sound.paper();
                     setItemImage(file);
                   }}
                   onRemove={() => setItemImage(null)}
@@ -340,7 +374,6 @@ export function FoundQueryPage() {
                   label="Location photo"
                   file={locationImage}
                   onChange={(file) => {
-                    sound.paper();
                     setLocationImage(file);
                   }}
                   onRemove={() => setLocationImage(null)}
@@ -353,6 +386,34 @@ export function FoundQueryPage() {
             </section>
 
             <WhatHappensNext variant="found" />
+
+            <div className="rules-agree-wrap">
+              <label className={`rules-agree-box ${errors.acceptedRules ? 'has-error' : ''}`} htmlFor="acceptedRulesFound">
+                <input
+                  id="acceptedRulesFound"
+                  type="checkbox"
+                  checked={acceptedRules}
+                  onChange={(e) => {
+                    setAcceptedRules(e.target.checked);
+                    if (errors.acceptedRules) setErrors((prev) => ({ ...prev, acceptedRules: '' }));
+                  }}
+                  disabled={isSubmitting}
+                />
+                <span>
+                  I have read and agree to the{' '}
+                  <Link to="/rules" target="_blank" rel="noopener noreferrer" className="rules-agree-link">
+                    Rules &amp; Guidelines
+                  </Link>{' '}
+                  and confirm I will submit the item within 2 hours.
+                </span>
+              </label>
+              {errors.acceptedRules && (
+                <div className="error-text" role="alert" style={{ marginTop: '0.4rem' }}>
+                  <AlertCircle size={14} aria-hidden="true" />
+                  <span>{errors.acceptedRules}</span>
+                </div>
+              )}
+            </div>
 
             {uploadProgress !== null && (
               <div className="upload-progress-wrap" role="status" aria-live="polite">

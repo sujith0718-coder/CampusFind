@@ -13,7 +13,7 @@ export function WhatHappensNext({ variant = 'lost' }) {
       <ArrowRight size={13} className="whn-arrow" aria-hidden="true" />
       <div className="whn-chip">
         {isFound ? <Building2 size={14} aria-hidden="true" /> : <UserCheck size={14} aria-hidden="true" />}
-        <span>{isFound ? 'Drop at Room 102' : 'Private staff review'}</span>
+        <span>{isFound ? "Submit to Students' Union Room (2h)" : 'Private staff review'}</span>
       </div>
       <ArrowRight size={13} className="whn-arrow" aria-hidden="true" />
       <div className="whn-chip">

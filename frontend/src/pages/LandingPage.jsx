@@ -5,71 +5,68 @@ import {
   PackagePlus,
   ShieldCheck,
   ArrowRight,
-  Lock,
-  UserCheck,
-  Trash2,
   ClipboardList,
   CheckCircle2,
   ChevronDown,
-  EyeOff,
   Building2,
+  MailCheck,
+  Clock,
 } from 'lucide-react';
 import { useReveal } from '../hooks/useReveal';
 import { SpotlightLink } from '../components/SpotlightCard';
-import { sound } from '../utils/sounds';
 
 const STAGES = [
   {
-    id: 'file',
-    label: '1. File',
-    tag: 'SEALED CASE',
-    title: 'Private submission',
-    desc: 'Submit details & photo. You get a ref code instantly.',
-    pill: 'Hidden from public',
+    id: 'report',
+    label: '1. Report',
+    tag: 'SUBMISSION',
+    title: 'Submit item details',
+    desc: 'Verify your email with an OTP, share details, and get a reference code.',
+    pill: 'OTP Verified',
     tone: 'submitted',
     icon: ClipboardList,
     code: 'CF-L-26····',
   },
   {
-    id: 'match',
-    label: '2. Match',
-    tag: 'STAFF REVIEW',
-    title: 'Human cross-check',
-    desc: 'Campus staff compare dossiers side by side in private.',
-    pill: 'Verified by hand',
+    id: 'handover',
+    label: '2. Handover',
+    tag: 'SAFEKEEPING',
+    title: 'Bring found items in',
+    desc: "Found items must be submitted to the Students' Union Administration Room within 2 hours.",
+    pill: 'Within 2 Hours',
     tone: 'review',
-    icon: UserCheck,
-    code: 'STAFF ONLY',
+    icon: Building2,
+    code: 'UNION ROOM',
   },
   {
-    id: 'purge',
-    label: '3. Purge',
-    tag: 'RESOLVED',
-    title: 'Returned & wiped',
-    desc: 'Records and photos are deleted. Only a count remains.',
-    pill: 'Zero PII kept',
+    id: 'return',
+    label: '3. Return',
+    tag: 'RESOLUTION',
+    title: 'Verified handover',
+    desc: 'Recovered items are returned to their rightful owners upon proof of ownership.',
+    pill: 'ID Verified',
     tone: 'handover',
-    icon: Trash2,
-    code: 'PURGED',
+    icon: CheckCircle2,
+    code: 'RETURNED',
   },
 ];
 
 const FAQS = [
   {
-    q: 'Why is there no public lost-item list?',
-    a: 'So no one can copy details and falsely claim your item. Only verified staff view reports.',
+    q: 'Where do I submit a found item?',
+    a: "Every found item reported on the portal must be physically submitted to the Students' Union Administration Room within 2 hours.",
   },
   {
-    q: 'Where do I hand over a found item?',
-    a: 'Bring it to the Campus Administration Office (Room 102) with your reference number.',
+    q: 'Why is email OTP verification required?',
+    a: 'Email verification helps prevent false, duplicate, and misleading submissions.',
   },
   {
     q: 'Is recovery guaranteed?',
-    a: 'No — recovery depends on someone turning the item in. Staff contact you only on a match.',
+    a: 'No — recovery depends on whether the item is found and turned in. You will be contacted if your item is located.',
   },
   {
-    q: 'What happens to my data after return?',
-    a: 'Personal details and photos are deleted permanently. Only an anonymous audit count is kept.',
+    q: 'What do I need to collect a recovered item?',
+    a: 'Keep your reference number and be prepared to show appropriate proof of ownership.',
   },
 ];
 
@@ -82,10 +79,9 @@ export function LandingPage() {
   const [faqRef, faqVisible] = useReveal();
 
   useEffect(() => {
-    document.title = 'CampusFind — Confidential Campus Casebook';
+    document.title = 'CampusFind — Campus Lost & Found Portal';
   }, []);
 
-  // Gentle auto-cycle on hero preview (pauses on hover/click or reduced motion)
   useEffect(() => {
     if (stagePaused) return undefined;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -105,7 +101,7 @@ export function LandingPage() {
         <div className="hero-content">
           <span className="hero-eyebrow">
             <span className="live-dot" aria-hidden="true" />
-            <span>Private Campus Lost &amp; Found</span>
+            <span>Campus Lost &amp; Found Portal</span>
           </span>
 
           <h1 id="hero-title" className="hero-title">
@@ -114,30 +110,33 @@ export function LandingPage() {
           </h1>
 
           <p className="hero-lede">
-            Report a lost item or log one you found. Staff match cases privately — no public boards, no exposed details.
+            Report a lost item or log one you found. Provide accurate details and receive a reference code for your submission.
           </p>
 
           <div className="hero-cta-row">
-            <Link to="/report-lost" onClick={() => sound.tick()} className="btn btn-brass btn-lg btn-magnetic">
+            <Link to="/report-lost" className="btn btn-brass btn-lg btn-magnetic">
               <FileSearch size={18} aria-hidden="true" />
               <span>I Lost Something</span>
               <ArrowRight size={17} className="arrow-glide" aria-hidden="true" />
             </Link>
-            <Link to="/report-found" onClick={() => sound.tick()} className="btn btn-primary btn-lg btn-magnetic">
+            <Link to="/report-found" className="btn btn-primary btn-lg btn-magnetic">
               <PackagePlus size={18} aria-hidden="true" />
               <span>I Found Something</span>
               <ArrowRight size={17} className="arrow-glide" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="hero-trust-strip" aria-label="Privacy guarantees">
-            <span className="trust-item"><EyeOff size={15} aria-hidden="true" /><span>No public listings</span></span>
-            <span className="trust-item"><UserCheck size={15} aria-hidden="true" /><span>Manual staff review</span></span>
-            <span className="trust-item"><Trash2 size={15} aria-hidden="true" /><span>Purged on return</span></span>
+          <div className="hero-trust-strip" aria-label="Portal highlights">
+            <span className="trust-item"><MailCheck size={15} aria-hidden="true" /><span>Email OTP verified</span></span>
+            <span className="trust-item"><Clock size={15} aria-hidden="true" /><span>2-hour handover rule</span></span>
+            <Link to="/rules" className="trust-item trust-link">
+              <ShieldCheck size={15} aria-hidden="true" />
+              <span>Read Rules &amp; Guidelines</span>
+            </Link>
           </div>
         </div>
 
-        {/* INTERACTIVE CASEBOOK STAGE PREVIEW */}
+        {/* INTERACTIVE STAGE PREVIEW */}
         <div
           className="dossier-stack"
           onMouseEnter={() => setStagePaused(true)}
@@ -145,11 +144,11 @@ export function LandingPage() {
         >
           <div className="hero-folio hero-folio-interactive">
             <div className="folio-header">
-              <span className="folio-title">HOW A CASE MOVES</span>
-              <span className="folio-stamp">Interactive</span>
+              <span className="folio-title">HOW IT WORKS</span>
+              <span className="folio-stamp">Overview</span>
             </div>
 
-            <div className="stage-switcher" role="tablist" aria-label="Preview case stages">
+            <div className="stage-switcher" role="tablist" aria-label="Preview process stages">
               <span
                 className="stage-thumb"
                 style={{ transform: `translateX(${activeStage * 100}%)` }}
@@ -163,7 +162,6 @@ export function LandingPage() {
                   aria-selected={activeStage === idx}
                   className={`stage-tab ${activeStage === idx ? 'is-active' : ''}`}
                   onClick={() => {
-                    sound.tick();
                     setStagePaused(true);
                     setActiveStage(idx);
                   }}
@@ -220,7 +218,6 @@ export function LandingPage() {
         <div className="dual-action-grid">
           <SpotlightLink
             to="/report-lost"
-            onClick={() => sound.tick()}
             className="case-action-card case-action-lost interactive-card"
           >
             <div>
@@ -232,7 +229,7 @@ export function LandingPage() {
               </div>
               <h3 className="case-action-title">I Lost Something</h3>
               <p className="case-action-desc">
-                Share item details &amp; location. Get a private case code in under 2 minutes.
+                Share item details &amp; location and receive a reference code in under 2 minutes.
               </p>
             </div>
             <span className="btn btn-brass btn-full">
@@ -243,7 +240,6 @@ export function LandingPage() {
 
           <SpotlightLink
             to="/report-found"
-            onClick={() => sound.tick()}
             className="case-action-card case-action-found interactive-card"
           >
             <div>
@@ -255,7 +251,7 @@ export function LandingPage() {
               </div>
               <h3 className="case-action-title">I Found Something</h3>
               <p className="case-action-desc">
-                Snap a photo, log the spot, and drop it off at Room 102.
+                Log the item and submit it to the Students&rsquo; Union Administration Room within 2 hours.
               </p>
             </div>
             <span className="btn btn-primary btn-full">
@@ -273,8 +269,8 @@ export function LandingPage() {
         aria-labelledby="how-heading"
       >
         <div className="section-head section-head-centered">
-          <span className="kicker kicker-forest">HOW IT WORKS</span>
-          <h2 id="how-heading" className="section-title">Simple. Private. Verified.</h2>
+          <span className="kicker kicker-forest">PROCESS</span>
+          <h2 id="how-heading" className="section-title">Simple. Fair. Transparent.</h2>
         </div>
 
         <div className="steps-grid">
@@ -285,19 +281,19 @@ export function LandingPage() {
                 <ClipboardList size={18} />
               </div>
             </div>
-            <h3 className="step-card-title">Log a sealed case</h3>
-            <p className="step-card-text">Receive a unique reference code right after submitting.</p>
+            <h3 className="step-card-title">Submit a report</h3>
+            <p className="step-card-text">Verify your email and receive a unique reference code.</p>
           </article>
 
           <article className="step-card interactive-card">
             <div className="step-card-header">
               <span className="step-num-mono">02</span>
               <div className="case-action-icon icon-forest icon-pop" style={{ width: 38, height: 38, borderRadius: 10 }} aria-hidden="true">
-                <UserCheck size={18} />
+                <Building2 size={18} />
               </div>
             </div>
-            <h3 className="step-card-title">Staff verify in private</h3>
-            <p className="step-card-text">Authorized admins cross-check reports and photos by hand.</p>
+            <h3 className="step-card-title">Physical handover</h3>
+            <p className="step-card-text">Submit found items to the Students&rsquo; Union Room within 2 hours.</p>
           </article>
 
           <article className="step-card interactive-card">
@@ -307,13 +303,13 @@ export function LandingPage() {
                 <CheckCircle2 size={18} />
               </div>
             </div>
-            <h3 className="step-card-title">Return &amp; purge</h3>
-            <p className="step-card-text">Personal data and photos are wiped once the case closes.</p>
+            <h3 className="step-card-title">Proof &amp; return</h3>
+            <p className="step-card-text">Items are returned to their rightful owners after verification.</p>
           </article>
         </div>
       </section>
 
-      {/* COMPACT PRIVACY CHARTER */}
+      {/* GUIDELINES CALLOUT */}
       <section
         ref={charterRef}
         className={`charter-panel reveal ${charterVisible ? 'is-visible' : ''}`}
@@ -322,21 +318,27 @@ export function LandingPage() {
         <div>
           <span className="charter-kicker">
             <ShieldCheck size={14} aria-hidden="true" />
-            <span>PRIVACY FIRST</span>
+            <span>RULES &amp; GUIDELINES</span>
           </span>
           <h2 id="charter-title" className="charter-title">
-            Your belongings never sit on a public feed.
+            Read the guidelines before submitting a report.
           </h2>
           <p className="charter-lead" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
             <Building2 size={16} aria-hidden="true" />
-            <span>Physical drop-off &amp; pickup: Admin Office, Room 102</span>
+            <span>Students&rsquo; Union Administration Room</span>
           </p>
+          <div style={{ marginTop: '1rem' }}>
+            <Link to="/rules" className="btn btn-secondary btn-sm">
+              <span>Read Rules &amp; Guidelines</span>
+              <ArrowRight size={15} className="arrow-glide" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
 
         <ul className="charter-list">
-          <li><EyeOff size={17} aria-hidden="true" /><span><strong>Zero public catalogue</strong> — nothing searchable online</span></li>
-          <li><Lock size={17} aria-hidden="true" /><span><strong>Protected photos</strong> — visible to signed-in staff only</span></li>
-          <li><Trash2 size={17} aria-hidden="true" /><span><strong>Auto-purge on match</strong> — minimal audit count kept</span></li>
+          <li><MailCheck size={17} aria-hidden="true" /><span><strong>Accurate details</strong> — false or duplicate reports are prohibited</span></li>
+          <li><Clock size={17} aria-hidden="true" /><span><strong>2-hour rule</strong> — submit found items for safekeeping promptly</span></li>
+          <li><ShieldCheck size={17} aria-hidden="true" /><span><strong>Ownership proof</strong> — required before handing over any item</span></li>
         </ul>
       </section>
 
@@ -353,13 +355,7 @@ export function LandingPage() {
 
         <div className="faq-list">
           {FAQS.map((item) => (
-            <details
-              key={item.q}
-              className="faq-item"
-              onToggle={(e) => {
-                if (e.currentTarget.open) sound.tick();
-              }}
-            >
+            <details key={item.q} className="faq-item">
               <summary className="faq-question">
                 <span>{item.q}</span>
                 <ChevronDown size={18} className="faq-chevron" aria-hidden="true" />
