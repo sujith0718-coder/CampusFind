@@ -15,7 +15,6 @@ import {
   validatePhone,
   validateImageFile,
 } from '../utils/constants';
-import { sound } from '../utils/sounds';
 import {
   User,
   Package,
@@ -111,7 +110,6 @@ export function LostReportPage() {
   const prevDoneRef = useRef(0);
   useEffect(() => {
     if (completedCount > prevDoneRef.current) {
-      sound.check();
     }
     prevDoneRef.current = completedCount;
   }, [completedCount]);
@@ -185,7 +183,6 @@ export function LostReportPage() {
     setServerError('');
 
     if (!validateForm()) {
-      sound.error();
       requestAnimationFrame(() => errorSummaryRef.current?.focus());
       return;
     }
@@ -214,11 +211,8 @@ export function LostReportPage() {
       } catch {
         // ignore storage errors
       }
-
-      sound.stamp();
       navigate('/success', { state: confirmation, replace: true });
     } catch (err) {
-      sound.error();
       setServerError(
         extractErrorMessage(err, 'Could not submit. Your details are saved — try again.')
       );
@@ -357,7 +351,6 @@ export function LostReportPage() {
                         type="button"
                         className={`quick-chip ${formData.approxLostLocation === loc ? 'is-selected' : ''}`}
                         onClick={() => {
-                          sound.tick();
                           setFormData((prev) => ({ ...prev, approxLostLocation: loc }));
                           if (errors.approxLostLocation) setErrors((prev) => ({ ...prev, approxLostLocation: '' }));
                         }}
@@ -381,7 +374,6 @@ export function LostReportPage() {
                 label="Reference photo"
                 file={itemImage}
                 onChange={(file) => {
-                  sound.paper();
                   setItemImage(file);
                 }}
                 onRemove={() => setItemImage(null)}
@@ -401,7 +393,6 @@ export function LostReportPage() {
                   type="checkbox"
                   checked={acceptedRules}
                   onChange={(e) => {
-                    sound.tick();
                     setAcceptedRules(e.target.checked);
                     if (errors.acceptedRules) setErrors((prev) => ({ ...prev, acceptedRules: '' }));
                   }}

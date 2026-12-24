@@ -11,7 +11,6 @@ import {
   ArrowLeft,
   Building2,
 } from 'lucide-react';
-import { sound } from '../utils/sounds';
 
 const LOST_RULES = [
   'Users must provide accurate and complete details about the lost item, including its description, approximate location, date, and time of loss.',
@@ -37,7 +36,7 @@ export function RulesPage() {
   return (
     <div className="rules-page-container animate-fade-in">
       <div className="form-nav-row">
-        <Link to="/" onClick={() => sound.tick()} className="back-link-btn">
+        <Link to="/" className="back-link-btn">
           <ArrowLeft size={16} aria-hidden="true" />
           <span>Back</span>
         </Link>
@@ -156,12 +155,12 @@ export function RulesPage() {
           By submitting a lost or found report, you confirm that you have read and agree to follow these guidelines.
         </p>
         <div className="rules-cta-buttons">
-          <Link to="/report-lost" onClick={() => sound.tick()} className="btn btn-brass btn-magnetic">
+          <Link to="/report-lost" className="btn btn-brass btn-magnetic">
             <FileSearch size={17} aria-hidden="true" />
             <span>I Lost Something</span>
             <ArrowRight size={16} className="arrow-glide" aria-hidden="true" />
           </Link>
-          <Link to="/report-found" onClick={() => sound.tick()} className="btn btn-primary btn-magnetic">
+          <Link to="/report-found" className="btn btn-primary btn-magnetic">
             <PackagePlus size={17} aria-hidden="true" />
             <span>I Found Something</span>
             <ArrowRight size={16} className="arrow-glide" aria-hidden="true" />
@@ -171,3 +170,4 @@ export function RulesPage() {
     </div>
   );
 }
+

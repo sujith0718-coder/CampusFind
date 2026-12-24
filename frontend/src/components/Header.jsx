@@ -8,33 +8,20 @@ import {
   PackagePlus,
   Home,
   ScrollText,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
-import { isSoundEnabled, setSoundEnabled, sound } from '../utils/sounds';
 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
   const location = useLocation();
 
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
 
-  const toggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    setSoundEnabled(next);
-    if (next) {
-      sound.tick();
-    }
-  };
-
   return (
     <header className="site-header" role="banner">
       <div className="header-inner">
-        <Link to="/" className="brand-link" aria-label="CampusFind Home" onClick={() => sound.tick()}>
+        <Link to="/" className="brand-link" aria-label="CampusFind Home">
           <div className="brand-crest" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
               <path d="M3 7a2 2 0 0 1 2-2h4.2l2 2.4H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z" />
@@ -51,28 +38,24 @@ export function Header() {
           <NavLink
             to="/"
             end
-            onClick={() => sound.tick()}
             className={({ isActive }) => `header-nav-link ${isActive ? 'is-active' : ''}`}
           >
             Overview
           </NavLink>
           <NavLink
             to="/report-lost"
-            onClick={() => sound.tick()}
             className={({ isActive }) => `header-nav-link ${isActive ? 'is-active' : ''}`}
           >
             Lost
           </NavLink>
           <NavLink
             to="/report-found"
-            onClick={() => sound.tick()}
             className={({ isActive }) => `header-nav-link ${isActive ? 'is-active' : ''}`}
           >
             Found
           </NavLink>
           <NavLink
             to="/rules"
-            onClick={() => sound.tick()}
             className={({ isActive }) => `header-nav-link ${isActive ? 'is-active' : ''}`}
           >
             Rules
@@ -80,16 +63,6 @@ export function Header() {
         </nav>
 
         <div className="header-right">
-          <button
-            type="button"
-            className={`sound-toggle-btn ${soundOn ? 'is-on' : ''}`}
-            onClick={toggleSound}
-            aria-label={soundOn ? 'Mute interface sounds' : 'Enable interface sounds'}
-            title={soundOn ? 'Sounds on (click to mute)' : 'Sounds muted (click to enable)'}
-          >
-            {soundOn ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
-          </button>
-
           <div className="confidential-badge" title="No public listings">
             <span className="live-dot" aria-hidden="true" />
             <ShieldCheck size={13} aria-hidden="true" />
@@ -99,10 +72,7 @@ export function Header() {
           <button
             type="button"
             className="mobile-menu-btn"
-            onClick={() => {
-              sound.tick();
-              setMobileOpen((prev) => !prev);
-            }}
+            onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}

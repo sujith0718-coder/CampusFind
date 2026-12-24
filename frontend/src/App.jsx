@@ -14,6 +14,9 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 export function App() {
   const location = useLocation();
   const isDashboard = location.pathname.startsWith('/admin/dashboard');
+  const normalizedPath = location.pathname.replace(/\/+$/, '').toLowerCase();
+  const hideFooter =
+    normalizedPath === '/report-lost' || normalizedPath === '/report-found';
 
   return (
     <div className="app-container">
@@ -47,7 +50,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <Footer />
+      {!hideFooter && <Footer />}
     </div>
   );
 }

@@ -22,7 +22,6 @@ import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { StatusBadge } from '../components/StatusBadge';
 import { SecureEvidenceImage } from '../components/SecureEvidenceImage';
-import { sound } from '../utils/sounds';
 import {
   Shield,
   LogOut,
@@ -256,7 +255,6 @@ export function AdminDashboardPage() {
   }, [isResolveModalOpen, isResolving, inspectTarget, isSavingDetail, purgeTarget, isPurging]);
 
   const openInspect = (kind, record) => {
-    sound.paper();
     setInspectTarget({ kind, record });
     setEditStatus(record.status || (kind === 'found' ? 'pending' : 'active'));
     setEditNotes(record.internalNotes || '');
@@ -286,8 +284,6 @@ export function AdminDashboardPage() {
       if (kind === 'found' && stagedFound?._id === updated._id) {
         setStagedFound(updated.status === 'rejected' ? null : updated);
       }
-
-      sound.check();
       setFeedback({
         type: 'success',
         message: `Updated ${getDisplayReference(updated, kind)} (${kind === 'lost' ? 'Lost Report' : 'Found Registration'}).`,
@@ -322,8 +318,6 @@ export function AdminDashboardPage() {
         resolvedCategory: resolvedCategory || stagedLost.itemCategory || stagedFound.category || 'Other',
       };
       const res = await resolveMatch(payload);
-
-      sound.stamp();
       setIsResolveModalOpen(false);
       setStagedLost(null);
       setStagedFound(null);
@@ -336,7 +330,6 @@ export function AdminDashboardPage() {
       await refreshAll();
     } catch (err) {
       if (!handleAuthError(err)) {
-        sound.error();
         setResolveError(extractErrorMessage(err, 'Resolution failed. Operational records were kept intact where possible.'));
       }
     } finally {
@@ -349,7 +342,6 @@ export function AdminDashboardPage() {
     setIsPurging(true);
     try {
       const res = await purgeRejectedRecord(purgeTarget.kind, purgeTarget.record._id);
-      sound.stamp();
       setPurgeTarget(null);
       setFeedback({
         type: 'success',
@@ -358,7 +350,6 @@ export function AdminDashboardPage() {
       await Promise.all([loadMetrics(), loadRejectedRecords()]);
     } catch (err) {
       if (!handleAuthError(err)) {
-        sound.error();
         setFeedback({ type: 'danger', message: extractErrorMessage(err, 'Failed to purge rejected record.') });
       }
     } finally {
@@ -633,7 +624,6 @@ export function AdminDashboardPage() {
                           variant={isStaged ? (isLost ? 'brass' : 'primary') : 'ghost'}
                           className="btn-sm"
                           onClick={() => {
-                            sound.tick();
                             if (isLost) setStagedLost(isStaged ? null : record);
                             else setStagedFound(isStaged ? null : record);
                           }}
@@ -724,7 +714,6 @@ export function AdminDashboardPage() {
             className="btn-sm"
             icon={RefreshCw}
             onClick={() => {
-              sound.tick();
               refreshAll();
             }}
             disabled={metricsLoading}
@@ -872,7 +861,6 @@ export function AdminDashboardPage() {
           aria-selected={activeTab === 'overview'}
           className={`admin-tab-btn ${activeTab === 'overview' ? 'is-active' : ''}`}
           onClick={() => {
-            sound.tick();
             setActiveTab('overview');
           }}
         >
@@ -885,7 +873,6 @@ export function AdminDashboardPage() {
           aria-selected={activeTab === 'lost'}
           className={`admin-tab-btn ${activeTab === 'lost' ? 'is-active' : ''}`}
           onClick={() => {
-            sound.tick();
             setActiveTab('lost');
           }}
         >
@@ -899,7 +886,6 @@ export function AdminDashboardPage() {
           aria-selected={activeTab === 'found'}
           className={`admin-tab-btn ${activeTab === 'found' ? 'is-active' : ''}`}
           onClick={() => {
-            sound.tick();
             setActiveTab('found');
           }}
         >
@@ -913,7 +899,6 @@ export function AdminDashboardPage() {
           aria-selected={activeTab === 'rejected'}
           className={`admin-tab-btn ${activeTab === 'rejected' ? 'is-active' : ''}`}
           onClick={() => {
-            sound.tick();
             setActiveTab('rejected');
           }}
         >

@@ -10,7 +10,6 @@ import {
   FileSearch,
   PackagePlus,
 } from 'lucide-react';
-import { sound } from '../utils/sounds';
 
 export function SuccessPage() {
   const location = useLocation();
@@ -44,7 +43,6 @@ export function SuccessPage() {
     if (!referenceNumber) return;
     try {
       await navigator.clipboard.writeText(referenceNumber);
-      sound.copy();
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

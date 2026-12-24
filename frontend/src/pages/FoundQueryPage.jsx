@@ -15,7 +15,6 @@ import {
   validatePhone,
   validateImageFile,
 } from '../utils/constants';
-import { sound } from '../utils/sounds';
 import {
   User,
   PackageCheck,
@@ -105,7 +104,6 @@ export function FoundQueryPage() {
   const prevDoneRef = useRef(0);
   useEffect(() => {
     if (completedCount > prevDoneRef.current) {
-      sound.check();
     }
     prevDoneRef.current = completedCount;
   }, [completedCount]);
@@ -168,7 +166,6 @@ export function FoundQueryPage() {
     setServerError('');
 
     if (!validateForm()) {
-      sound.error();
       requestAnimationFrame(() => errorSummaryRef.current?.focus());
       return;
     }
@@ -197,11 +194,8 @@ export function FoundQueryPage() {
       } catch {
         // ignore storage errors
       }
-
-      sound.stamp();
       navigate('/success', { state: confirmation, replace: true });
     } catch (err) {
-      sound.error();
       setServerError(
         extractErrorMessage(err, 'Could not register item. Your details are saved — try again.')
       );
@@ -344,7 +338,6 @@ export function FoundQueryPage() {
                     type="button"
                     className={`quick-chip ${formData.location === loc ? 'is-selected' : ''}`}
                     onClick={() => {
-                      sound.tick();
                       setFormData((prev) => ({ ...prev, location: loc }));
                       if (errors.location) setErrors((prev) => ({ ...prev, location: '' }));
                     }}
@@ -367,7 +360,6 @@ export function FoundQueryPage() {
                   label="Item photo"
                   file={itemImage}
                   onChange={(file) => {
-                    sound.paper();
                     setItemImage(file);
                   }}
                   onRemove={() => setItemImage(null)}
@@ -382,7 +374,6 @@ export function FoundQueryPage() {
                   label="Location photo"
                   file={locationImage}
                   onChange={(file) => {
-                    sound.paper();
                     setLocationImage(file);
                   }}
                   onRemove={() => setLocationImage(null)}
@@ -403,7 +394,6 @@ export function FoundQueryPage() {
                   type="checkbox"
                   checked={acceptedRules}
                   onChange={(e) => {
-                    sound.tick();
                     setAcceptedRules(e.target.checked);
                     if (errors.acceptedRules) setErrors((prev) => ({ ...prev, acceptedRules: '' }));
                   }}

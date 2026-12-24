@@ -3,7 +3,6 @@ import { Mail, CheckCircle2, AlertCircle, Send, RefreshCw, ShieldCheck } from 'l
 import { requestEmailOtp, verifyEmailOtp, extractErrorMessage } from '../api/apiClient';
 import { validateEmail } from '../utils/constants';
 import { Button } from './Button';
-import { sound } from '../utils/sounds';
 
 /**
  * Reusable Email OTP Verification panel for Lost and Found submission forms.
@@ -57,7 +56,6 @@ export function EmailOtpVerification({
 
     const emailErr = validateEmail(email);
     if (emailErr) {
-      sound.error();
       setLocalError(emailErr);
       return;
     }
@@ -65,13 +63,11 @@ export function EmailOtpVerification({
     setSending(true);
     try {
       const res = await requestEmailOtp({ email, purpose });
-      sound.paper();
       setStep('sent');
       setCode('');
       setCooldown(res?.cooldownSeconds || 60);
       setStatusMessage(res?.message || '6-digit code sent to your email.');
     } catch (err) {
-      sound.error();
       if (err?.response?.data?.retryAfterSeconds) {
         setCooldown(err.response.data.retryAfterSeconds);
       }
@@ -86,7 +82,6 @@ export function EmailOtpVerification({
     setStatusMessage('');
 
     if (!/^\d{6}$/.test(code.trim())) {
-      sound.error();
       setLocalError('Enter the 6-digit code from your email.');
       return;
     }
@@ -95,7 +90,6 @@ export function EmailOtpVerification({
     try {
       const res = await verifyEmailOtp({ email, purpose, code });
       if (res?.verificationToken) {
-        sound.check();
         onVerified({
           email: normalizedEmail,
           token: res.verificationToken,
@@ -105,7 +99,6 @@ export function EmailOtpVerification({
         throw new Error('Missing verification token');
       }
     } catch (err) {
-      sound.error();
       setLocalError(extractErrorMessage(err, 'Incorrect or expired code. Please try again.'));
     } finally {
       setVerifying(false);
@@ -128,7 +121,6 @@ export function EmailOtpVerification({
           type="button"
           className="otp-change-btn"
           onClick={() => {
-            sound.tick();
             onReset();
             setStep('idle');
             setCode('');
@@ -240,3 +232,4 @@ export function EmailOtpVerification({
     </div>
   );
 }
+

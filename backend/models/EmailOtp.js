@@ -43,3 +43,4 @@ const emailOtpSchema = new mongoose.Schema({
 emailOtpSchema.index({ email: 1, purpose: 1, consumed: 1 });
 
 module.exports = mongoose.model('EmailOtp', emailOtpSchema);
+

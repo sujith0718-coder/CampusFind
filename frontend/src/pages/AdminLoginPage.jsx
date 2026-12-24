@@ -5,7 +5,6 @@ import { extractErrorMessage } from '../api/apiClient';
 import { Button } from '../components/Button';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { Shield, Lock, User, Eye, EyeOff, ArrowLeft, KeyRound } from 'lucide-react';
-import { sound } from '../utils/sounds';
 
 export function AdminLoginPage() {
   const navigate = useNavigate();
@@ -36,11 +35,9 @@ export function AdminLoginPage() {
     setIsLoading(true);
     try {
       await adminLogin(username.trim(), password);
-      sound.check();
       const destination = location.state?.from?.pathname || '/admin/dashboard';
       navigate(destination, { replace: true });
     } catch (err) {
-      sound.error();
       if (err.response?.status === 401) {
         setError('Invalid username or password.');
       } else {

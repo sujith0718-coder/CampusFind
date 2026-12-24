@@ -25,3 +25,4 @@ const usedVerificationTokenSchema = new mongoose.Schema({
 });
 
 module.exports = mongoose.model('UsedVerificationToken', usedVerificationTokenSchema);
+
