@@ -1,20 +1,27 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
-import { getAdminToken, removeAdminToken, isTokenExpired, verifyAdminSession } from '../api/adminApi';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import {
+  getAdminToken,
+  removeAdminToken,
+  isTokenExpired,
+  verifyAdminSession,
+  getActiveLostReports,
+} from '../api/adminApi';
 import { LoadingState } from './LoadingState';
 import { ErrorMessage } from './ErrorMessage';
 import { Button } from './Button';
 import { RefreshCw, ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
 
 /**
  * ProtectedRoute component for guarding administrative routes.
  * Fails closed: validates token presence, client expiry, and server session endpoint.
+ * Falls back to GET /api/admin/lost-reports?limit=1 ONLY if /session returns 404 (older backend).
  */
 export function ProtectedRoute({ children }) {
   const [authState, setAuthState] = useState('checking'); // checking | authenticated | unauthenticated | error
   const [errorMsg, setErrorMsg] = useState('');
   const location = useLocation();
+  const navigate = useNavigate();
 
   const verifyAuth = useCallback(async () => {
     setAuthState('checking');
@@ -31,11 +38,32 @@ export function ProtectedRoute({ children }) {
       await verifyAdminSession();
       setAuthState('authenticated');
     } catch (err) {
+      // Staggered-deploy / older-backend fallback: if /session does not exist (404),
+      // still verify the token securely against a protected endpoint (never fail open).
+      if (err.response && err.response.status === 404) {
+        try {
+          await getActiveLostReports({ limit: 1 });
+          setAuthState('authenticated');
+          return;
+        } catch (fallbackErr) {
+          if (fallbackErr.response && fallbackErr.response.status === 401) {
+            removeAdminToken();
+            setAuthState('unauthenticated');
+            return;
+          }
+          setErrorMsg(
+            fallbackErr.response?.data?.message ||
+            'Unable to verify your session with the backend server. Please check your connection and retry.'
+          );
+          setAuthState('error');
+          return;
+        }
+      }
+
       if (err.response && err.response.status === 401) {
         removeAdminToken();
         setAuthState('unauthenticated');
       } else {
-        // Fail closed on network/server errors instead of granting blind access
         setErrorMsg(
           err.response?.data?.message ||
           'Unable to verify your session with the server. Please check your connection and retry.'
@@ -48,6 +76,12 @@ export function ProtectedRoute({ children }) {
   useEffect(() => {
     verifyAuth();
   }, [verifyAuth]);
+
+  const handleReturnToLogin = () => {
+    // Clear stale token first so AdminLoginPage does not bounce straight back to /admin/dashboard
+    removeAdminToken();
+    navigate('/admin/login', { replace: true });
+  };
 
   if (authState === 'checking') {
     return <LoadingState message="Verifying authorized staff session..." />;
@@ -66,10 +100,9 @@ export function ProtectedRoute({ children }) {
             <Button variant="primary" icon={RefreshCw} onClick={verifyAuth}>
               Retry Verification
             </Button>
-            <Link to="/admin/login" className="btn btn-secondary">
-              <ArrowLeft size={16} aria-hidden="true" />
-              <span>Return to Sign In</span>
-            </Link>
+            <Button variant="secondary" icon={ArrowLeft} onClick={handleReturnToLogin}>
+              Return to Sign In
+            </Button>
           </div>
         </div>
       </div>
