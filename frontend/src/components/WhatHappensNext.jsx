@@ -1,31 +1,25 @@
 import React from 'react';
-import { ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Hash, UserCheck, Trash2, Building2 } from 'lucide-react';
 
-export function WhatHappensNext() {
+export function WhatHappensNext({ variant = 'lost' }) {
+  const isFound = variant === 'found';
+
   return (
-    <div className="what-happens-next-panel">
-      <div className="panel-header">
-        <ShieldCheck size={18} color="#2563eb" />
-        <h3>What happens after you submit?</h3>
+    <div className="whn-strip" aria-label="What happens next">
+      <div className="whn-chip">
+        <Hash size={14} aria-hidden="true" />
+        <span>Ref # issued</span>
       </div>
-      <ol className="panel-steps">
-        <li>
-          <span className="step-num">1</span>
-          <span>Your report is securely received into the administration queue.</span>
-        </li>
-        <li>
-          <span className="step-num">2</span>
-          <span>Authorized campus administrators review the submitted details.</span>
-        </li>
-        <li>
-          <span className="step-num">3</span>
-          <span>Potential matches are manually checked against active records.</span>
-        </li>
-        <li>
-          <span className="step-num">4</span>
-          <span>Administration contacts you directly if a match is identified.</span>
-        </li>
-      </ol>
+      <ArrowRight size={13} className="whn-arrow" aria-hidden="true" />
+      <div className="whn-chip">
+        {isFound ? <Building2 size={14} aria-hidden="true" /> : <UserCheck size={14} aria-hidden="true" />}
+        <span>{isFound ? 'Drop at Room 102' : 'Private staff review'}</span>
+      </div>
+      <ArrowRight size={13} className="whn-arrow" aria-hidden="true" />
+      <div className="whn-chip">
+        <Trash2 size={14} aria-hidden="true" />
+        <span>Purged on return</span>
+      </div>
     </div>
   );
 }

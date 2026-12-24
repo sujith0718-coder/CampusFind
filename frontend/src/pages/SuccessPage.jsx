@@ -1,132 +1,122 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import {
-  CheckCircle2,
   Home,
-  HeartHandshake,
+  Copy,
+  Check,
+  Printer,
   ShieldCheck,
-  Building,
-  ArrowRight,
-  Sparkles,
-  Info,
+  Building2,
+  FileSearch,
+  PackagePlus,
 } from 'lucide-react';
+import { sound } from '../utils/sounds';
 
 export function SuccessPage() {
   const location = useLocation();
+  const headingRef = useRef(null);
+  const [copied, setCopied] = useState(false);
 
-  // Extract message and submission type from router state
-  const message = location.state?.message || 'Submission completed successfully.';
-  const isFound = location.state?.type === 'found';
+  const confirmation = useMemo(() => {
+    if (location.state && (location.state.message || location.state.referenceNumber)) {
+      return location.state;
+    }
+    try {
+      const saved = sessionStorage.getItem('campusfind_last_confirmation');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  }, [location.state]);
+
+  const isFound = confirmation?.type === 'found';
+  const referenceNumber =
+    confirmation?.referenceNumber ||
+    (confirmation?.reportId ? `CF-L-${String(confirmation.reportId).slice(-6).toUpperCase()}` : '') ||
+    (confirmation?.queryId ? `CF-F-${String(confirmation.queryId).slice(-6).toUpperCase()}` : '');
+
+  useEffect(() => {
+    document.title = isFound ? 'Found Item Logged — CampusFind' : 'Lost Report Filed — CampusFind';
+    headingRef.current?.focus();
+  }, [isFound]);
+
+  const handleCopy = async () => {
+    if (!referenceNumber) return;
+    try {
+      await navigator.clipboard.writeText(referenceNumber);
+      sound.copy();
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
 
   return (
-    <div className="success-page-layout animate-fade-in-up">
-      <div className="card success-card-redesigned">
-        {/* Animated Celebration / Success Badge */}
-        <div className="success-badge-container">
-          <div className="success-icon-ambient-ring"></div>
-          <div className="success-icon-badge animate-bounce-subtle" aria-hidden="true">
-            <CheckCircle2 size={44} strokeWidth={2.4} />
-          </div>
+    <div className="success-layout animate-fade-in-up">
+      <div className="success-panel" role="status" aria-live="polite">
+        <div className="success-icon-circle draw-check-badge" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="20 6 9 17 4 12" className="check-stroke" />
+          </svg>
         </div>
 
-        <span className="success-status-pill">
-          CONFIDENTIAL SUBMISSION SECURED
-        </span>
+        <h1 ref={headingRef} tabIndex={-1} className="success-headline" style={{ outline: 'none' }}>
+          {isFound ? 'Found item logged' : 'Lost report filed'}
+        </h1>
+        <p className="success-submessage">
+          {isFound ? 'Save your code and drop the item at Room 102.' : 'Save your code — staff will reach out only on a match.'}
+        </p>
 
-        <h1 className="success-headline">Submission Confirmed</h1>
-
-        {/* Primary Required Confirmation Message */}
-        <div className="success-official-banner" role="status">
-          <ShieldCheck size={22} className="banner-shield-icon" aria-hidden="true" />
-          <span className="banner-message-text">{message}</span>
-        </div>
-
-        {/* Meaningful, Privacy-Respecting Good Samaritan Appreciation for Finders */}
-        {isFound ? (
-          <div className="good-samaritan-card animate-fade-in-up">
-            <div className="good-samaritan-header">
-              <div className="good-samaritan-icon-wrapper" aria-hidden="true">
-                <HeartHandshake size={26} strokeWidth={2.2} />
-              </div>
-              <div className="good-samaritan-header-text">
-                <span className="samaritan-kicker">CAMPUS ETHICS &amp; INTEGRITY</span>
-                <h2 className="good-samaritan-heading">Campus Good Samaritan Appreciation</h2>
-                <p className="good-samaritan-subtext">
-                  Thank you for stepping forward to protect a fellow community member&rsquo;s belongings.
-                </p>
-              </div>
+        {referenceNumber && (
+          <div className="reference-box animate-stamp-in">
+            <span className="reference-box-label">Case Reference</span>
+            <div className="reference-box-code-row">
+              <span className="reference-box-code">{referenceNumber}</span>
+              <button
+                type="button"
+                className={`copy-ref-btn ${copied ? 'is-copied' : ''}`}
+                onClick={handleCopy}
+                aria-label="Copy case reference number"
+              >
+                {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                <span>{copied ? 'Copied!' : 'Copy'}</span>
+              </button>
             </div>
+          </div>
+        )}
+      </div>
 
-            <p className="good-samaritan-body">
-              By submitting this found item query directly through our official private portal instead of sharing descriptions on social channels, you protect the owner&rsquo;s privacy and prevent fraudulent claims.
-            </p>
-
-            <div className="physical-handover-box" role="note">
-              <div className="handover-pin-wrap" aria-hidden="true">
-                <Building size={22} />
-              </div>
-              <div className="handover-text-content">
-                <h3 className="handover-title">Next Step: Physical Handover to Administration</h3>
-                <p className="handover-instructions">
-                  Please deliver the physical item to the <strong>Campus Administration Office (Main Academic Building, Room 102)</strong> at your earliest convenience during campus hours (8:30 AM &ndash; 5:00 PM).
-                </p>
-                <div className="handover-reassurance">
-                  <span className="handover-dot" aria-hidden="true"></span>
-                  <span>Campus officers will securely store the item and coordinate verification with the owner privately.</span>
-                </div>
-              </div>
+      <div className="success-body">
+        {isFound ? (
+          <div className="alert-box alert-warning" style={{ marginBottom: 0 }}>
+            <Building2 size={18} className="alert-icon" aria-hidden="true" />
+            <div className="alert-content">
+              <strong>Drop off at Room 102</strong> with ref <strong>{referenceNumber || 'above'}</strong>.
             </div>
           </div>
         ) : (
-          <div className="lost-advice-card animate-fade-in-up">
-            <div className="lost-advice-header">
-              <div className="lost-advice-icon-wrap" aria-hidden="true">
-                <Info size={24} />
-              </div>
-              <div>
-                <h2 className="lost-advice-heading">What happens behind the scenes?</h2>
-                <p className="lost-advice-sub">How our administrative team handles your report</p>
-              </div>
+          <div className="alert-box alert-success" style={{ marginBottom: 0 }}>
+            <ShieldCheck size={18} className="alert-icon" aria-hidden="true" />
+            <div className="alert-content">
+              <strong>Private &amp; confidential.</strong> Recovery isn’t guaranteed; data is purged once resolved.
             </div>
-
-            <ul className="lost-workflow-list">
-              <li>
-                <span className="workflow-step-num">1</span>
-                <div>
-                  <strong>Logged Confidentially:</strong> Your report is registered into our secure administrative queue with restricted staff access.
-                </div>
-              </li>
-              <li>
-                <span className="workflow-step-num">2</span>
-                <div>
-                  <strong>Manual Cross-Check:</strong> As physical items arrive at administration, staff check characteristics and serial numbers against active reports.
-                </div>
-              </li>
-              <li>
-                <span className="workflow-step-num">3</span>
-                <div>
-                  <strong>Direct Verification Contact:</strong> When a match is found, administrators reach out directly to your provided contact info for collection.
-                </div>
-              </li>
-            </ul>
           </div>
         )}
 
-        {/* Clear Action Buttons */}
-        <div className="success-footer-actions">
-          <Link to="/" className="btn btn-primary btn-success-home" aria-label="Return to portal home page">
-            <Home size={18} aria-hidden="true" />
-            <span>Return to Portal Home</span>
+        <div className="success-actions">
+          <Link to="/" className="btn btn-primary btn-magnetic">
+            <Home size={16} aria-hidden="true" />
+            <span>Home</span>
           </Link>
-          {isFound ? (
-            <Link to="/report-lost" className="btn btn-secondary btn-success-secondary">
-              <span>Report a Lost Item</span>
-            </Link>
-          ) : (
-            <Link to="/report-found" className="btn btn-secondary btn-success-secondary">
-              <span>I Also Found an Item</span>
-            </Link>
-          )}
+          <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+            <Printer size={16} aria-hidden="true" />
+            <span>Print</span>
+          </button>
+          <Link to={isFound ? '/report-lost' : '/report-found'} className="btn btn-secondary">
+            {isFound ? <FileSearch size={16} aria-hidden="true" /> : <PackagePlus size={16} aria-hidden="true" />}
+            <span>{isFound ? 'Lost an item?' : 'Found an item?'}</span>
+          </Link>
         </div>
       </div>
     </div>

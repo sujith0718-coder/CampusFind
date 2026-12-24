@@ -8,6 +8,7 @@ const baseURL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_UR
  */
 export const adminApiClient = axios.create({
   baseURL,
+  timeout: 25000,
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
@@ -15,12 +16,25 @@ export const adminApiClient = axios.create({
 });
 
 /**
- * Token management functions
+ * Parse JWT payload without verifying signature (for client-side UX expiry check only).
+ * Actual verification ALWAYS happens server-side.
  */
+function decodeJwtPayload(token) {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    return JSON.parse(atob(padded));
+  } catch {
+    return null;
+  }
+}
+
 export function getAdminToken() {
   try {
     return localStorage.getItem(TOKEN_KEY);
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -30,22 +44,34 @@ export function setAdminToken(token) {
     if (token) {
       localStorage.setItem(TOKEN_KEY, token);
     }
-  } catch (e) {
-    console.error('Failed to save token to localStorage');
+  } catch {
+    // storage unavailable
   }
 }
 
 export function removeAdminToken() {
   try {
     localStorage.removeItem(TOKEN_KEY);
-  } catch (e) {
-    console.error('Failed to remove token from localStorage');
+  } catch {
+    // storage unavailable
   }
+}
+
+export function isTokenExpired(token) {
+  if (!token) return true;
+  const payload = decodeJwtPayload(token);
+  if (!payload || typeof payload.exp !== 'number') return false;
+  return Date.now() >= payload.exp * 1000;
 }
 
 export function isAuthenticated() {
   const token = getAdminToken();
-  return Boolean(token && token.trim().length > 0);
+  if (!token || !token.trim()) return false;
+  if (isTokenExpired(token)) {
+    removeAdminToken();
+    return false;
+  }
+  return true;
 }
 
 // Request interceptor: Attach Authorization Bearer token if present
@@ -60,20 +86,12 @@ adminApiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor: On 401 Unauthorized, purge invalid/expired token
+// Response interceptor: Purge token on 401
 adminApiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
       removeAdminToken();
-      // Only redirect if current path is in admin area and not already on login
-      if (
-        typeof window !== 'undefined' &&
-        window.location.pathname.startsWith('/admin') &&
-        window.location.pathname !== '/admin/login'
-      ) {
-        window.location.href = '/admin/login';
-      }
     }
     return Promise.reject(error);
   }
@@ -96,30 +114,75 @@ export async function adminLogin(username, password) {
 }
 
 /**
- * Fetch Active Lost Reports
- * GET /api/admin/lost-reports
+ * Verify Admin Session
+ * GET /api/admin/session
  */
-export async function getActiveLostReports() {
-  const response = await adminApiClient.get('/api/admin/lost-reports');
+export async function verifyAdminSession() {
+  const response = await adminApiClient.get('/api/admin/session');
   return response.data;
 }
 
 /**
- * Fetch Pending Found Queries
+ * Fetch Lost Reports (supports filters, sorting, pagination)
+ * GET /api/admin/lost-reports
+ */
+export async function getActiveLostReports(params = {}) {
+  const response = await adminApiClient.get('/api/admin/lost-reports', { params });
+  return response.data;
+}
+
+/**
+ * Fetch Found Queries (supports filters, sorting, pagination)
  * GET /api/admin/found-queries
  */
-export async function getPendingFoundQueries() {
-  const response = await adminApiClient.get('/api/admin/found-queries');
+export async function getPendingFoundQueries(params = {}) {
+  const response = await adminApiClient.get('/api/admin/found-queries', { params });
   return response.data;
+}
+
+/**
+ * Update Lost Report status / internal staff notes
+ * PATCH /api/admin/lost-reports/:id
+ */
+export async function updateLostReport(id, updates) {
+  const response = await adminApiClient.patch(`/api/admin/lost-reports/${id}`, updates);
+  return response.data;
+}
+
+/**
+ * Update Found Query status / internal staff notes
+ * PATCH /api/admin/found-queries/:id
+ */
+export async function updateFoundQuery(id, updates) {
+  const response = await adminApiClient.patch(`/api/admin/found-queries/${id}`, updates);
+  return response.data;
+}
+
+/**
+ * Permanently purge a rejected case record
+ * DELETE /api/admin/rejected/:kind/:id
+ */
+export async function purgeRejectedRecord(kind, id) {
+  const response = await adminApiClient.delete(`/api/admin/rejected/${kind}/${id}`);
+  return response.data;
+}
+
+/**
+ * Securely fetch an authenticated evidence image as a Blob URL.
+ * Sends JWT via Authorization header (never in URL query string).
+ */
+export async function fetchEvidenceImageUrl(filename, { signal } = {}) {
+  const response = await adminApiClient.get(`/api/admin/media/${encodeURIComponent(filename)}`, {
+    responseType: 'blob',
+    signal,
+  });
+  return URL.createObjectURL(response.data);
 }
 
 /**
  * Resolve Match
  * POST /api/admin/resolve
- * Supports both:
- *   resolveMatch({ lostReportId, foundQueryId, resolvedCategory })
- * and
- *   resolveMatch(lostReportId, foundQueryId, resolvedCategory)
+ * Preserves support for both object payload and positional arguments.
  */
 export async function resolveMatch(lostReportIdOrPayload, foundQueryId, resolvedCategory) {
   let body;
@@ -146,7 +209,7 @@ export async function resolveMatch(lostReportIdOrPayload, foundQueryId, resolved
 }
 
 /**
- * Fetch Anonymized Admin Metrics
+ * Fetch Real Anonymized Admin Metrics & Recent Activity
  * GET /api/admin/metrics
  */
 export async function getAdminMetrics() {

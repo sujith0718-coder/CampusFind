@@ -1,312 +1,374 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Search,
-  PackageCheck,
+  FileSearch,
+  PackagePlus,
   ShieldCheck,
   ArrowRight,
   Lock,
-  CheckCircle,
-  HeartHandshake,
-  FileCheck,
-  Clock,
-  Sparkles,
+  UserCheck,
+  Trash2,
+  ClipboardList,
+  CheckCircle2,
+  ChevronDown,
+  EyeOff,
+  Building2,
 } from 'lucide-react';
+import { useReveal } from '../hooks/useReveal';
+import { SpotlightLink } from '../components/SpotlightCard';
+import { sound } from '../utils/sounds';
+
+const STAGES = [
+  {
+    id: 'file',
+    label: '1. File',
+    tag: 'SEALED CASE',
+    title: 'Private submission',
+    desc: 'Submit details & photo. You get a ref code instantly.',
+    pill: 'Hidden from public',
+    tone: 'submitted',
+    icon: ClipboardList,
+    code: 'CF-L-26····',
+  },
+  {
+    id: 'match',
+    label: '2. Match',
+    tag: 'STAFF REVIEW',
+    title: 'Human cross-check',
+    desc: 'Campus staff compare dossiers side by side in private.',
+    pill: 'Verified by hand',
+    tone: 'review',
+    icon: UserCheck,
+    code: 'STAFF ONLY',
+  },
+  {
+    id: 'purge',
+    label: '3. Purge',
+    tag: 'RESOLVED',
+    title: 'Returned & wiped',
+    desc: 'Records and photos are deleted. Only a count remains.',
+    pill: 'Zero PII kept',
+    tone: 'handover',
+    icon: Trash2,
+    code: 'PURGED',
+  },
+];
+
+const FAQS = [
+  {
+    q: 'Why is there no public lost-item list?',
+    a: 'So no one can copy details and falsely claim your item. Only verified staff view reports.',
+  },
+  {
+    q: 'Where do I hand over a found item?',
+    a: 'Bring it to the Campus Administration Office (Room 102) with your reference number.',
+  },
+  {
+    q: 'Is recovery guaranteed?',
+    a: 'No — recovery depends on someone turning the item in. Staff contact you only on a match.',
+  },
+  {
+    q: 'What happens to my data after return?',
+    a: 'Personal details and photos are deleted permanently. Only an anonymous audit count is kept.',
+  },
+];
 
 export function LandingPage() {
+  const [activeStage, setActiveStage] = useState(0);
+  const [stagePaused, setStagePaused] = useState(false);
+  const [actionsRef, actionsVisible] = useReveal();
+  const [stepsRef, stepsVisible] = useReveal();
+  const [charterRef, charterVisible] = useReveal();
+  const [faqRef, faqVisible] = useReveal();
+
+  useEffect(() => {
+    document.title = 'CampusFind — Confidential Campus Casebook';
+  }, []);
+
+  // Gentle auto-cycle on hero preview (pauses on hover/click or reduced motion)
+  useEffect(() => {
+    if (stagePaused) return undefined;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = setInterval(() => {
+      setActiveStage((prev) => (prev + 1) % STAGES.length);
+    }, 3800);
+    return () => clearInterval(timer);
+  }, [stagePaused]);
+
+  const stage = STAGES[activeStage];
+  const StageIcon = stage.icon;
+
   return (
     <div className="landing-wrapper animate-fade-in">
-      {/* Top Hero Section */}
-      <section className="hero-hero-section" aria-labelledby="hero-main-title">
-        <div className="hero-content-col">
-          <div className="hero-badge-pill">
-            <span className="badge-glow-dot" aria-hidden="true"></span>
-            <Lock size={12} className="badge-lock-icon" aria-hidden="true" />
-            <span>CONFIDENTIAL CAMPUS RESOLUTION NETWORK</span>
-          </div>
+      {/* HERO */}
+      <section className="hero-section" aria-labelledby="hero-title">
+        <div className="hero-content">
+          <span className="hero-eyebrow">
+            <span className="live-dot" aria-hidden="true" />
+            <span>Private Campus Lost &amp; Found</span>
+          </span>
 
-          <h1 id="hero-main-title" className="hero-display-title">
-            Lost something? <br />
-            <span className="gradient-text">Let&rsquo;s bring things back together.</span>
+          <h1 id="hero-title" className="hero-title">
+            Every lost item is a case.{' '}
+            <em>Every return is a resolution.</em>
           </h1>
 
           <p className="hero-lede">
-            The official, privacy-first campus recovery service. Submit a confidential lost report or register a found item. Our campus administrators verify and coordinate returns by hand&mdash;with zero public listings.
+            Report a lost item or log one you found. Staff match cases privately — no public boards, no exposed details.
           </p>
 
-          <div className="hero-quick-trust-row" aria-label="Key Service Guarantees">
-            <div className="quick-trust-item">
-              <ShieldCheck size={16} className="trust-icon-cyan" aria-hidden="true" />
-              <span>Zero Public Catalogues</span>
-            </div>
-            <div className="quick-trust-divider" aria-hidden="true">&bull;</div>
-            <div className="quick-trust-item">
-              <HeartHandshake size={16} className="trust-icon-mint" aria-hidden="true" />
-              <span>Good Samaritan Handover</span>
-            </div>
-            <div className="quick-trust-divider" aria-hidden="true">&bull;</div>
-            <div className="quick-trust-item">
-              <CheckCircle size={16} className="trust-icon-violet" aria-hidden="true" />
-              <span>Complete Data Purge</span>
-            </div>
+          <div className="hero-cta-row">
+            <Link to="/report-lost" onClick={() => sound.tick()} className="btn btn-brass btn-lg btn-magnetic">
+              <FileSearch size={18} aria-hidden="true" />
+              <span>I Lost Something</span>
+              <ArrowRight size={17} className="arrow-glide" aria-hidden="true" />
+            </Link>
+            <Link to="/report-found" onClick={() => sound.tick()} className="btn btn-primary btn-lg btn-magnetic">
+              <PackagePlus size={18} aria-hidden="true" />
+              <span>I Found Something</span>
+              <ArrowRight size={17} className="arrow-glide" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="hero-trust-strip" aria-label="Privacy guarantees">
+            <span className="trust-item"><EyeOff size={15} aria-hidden="true" /><span>No public listings</span></span>
+            <span className="trust-item"><UserCheck size={15} aria-hidden="true" /><span>Manual staff review</span></span>
+            <span className="trust-item"><Trash2 size={15} aria-hidden="true" /><span>Purged on return</span></span>
           </div>
         </div>
 
-        {/* Art-Directed Vector Hero Composition */}
-        <div className="hero-graphic-col" aria-hidden="true">
-          <div className="hero-visual-card">
-            <svg
-              className="hero-art-svg"
-              viewBox="0 0 460 360"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              role="img"
-              aria-label="Abstract campus lost and found correlation diagram"
-            >
-              <defs>
-                <linearGradient id="gridGrad" x1="0" y1="0" x2="460" y2="360" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#6366f1" stopOpacity="0.12" />
-                  <stop offset="1" stopColor="#06b6d4" stopOpacity="0.04" />
-                </linearGradient>
-                <linearGradient id="cardGrad1" x1="40" y1="50" x2="220" y2="190" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#ffffff" stopOpacity="0.95" />
-                  <stop offset="1" stopColor="#f8fafc" stopOpacity="0.85" />
-                </linearGradient>
-                <linearGradient id="cardGrad2" x1="240" y1="160" x2="420" y2="300" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#ffffff" stopOpacity="0.95" />
-                  <stop offset="1" stopColor="#f8fafc" stopOpacity="0.85" />
-                </linearGradient>
-                <linearGradient id="accentLine" x1="160" y1="120" x2="300" y2="230" gradientUnits="userSpaceOnUse">
-                  <stop stopColor="#6366f1" />
-                  <stop offset="0.5" stopColor="#06b6d4" />
-                  <stop offset="1" stopColor="#10b981" />
-                </linearGradient>
-                <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%" filterUnits="userSpaceOnUse">
-                  <feDropShadow dx="0" dy="8" stdDeviation="12" floodColor="#0f172a" floodOpacity="0.08" />
-                </filter>
-              </defs>
+        {/* INTERACTIVE CASEBOOK STAGE PREVIEW */}
+        <div
+          className="dossier-stack"
+          onMouseEnter={() => setStagePaused(true)}
+          onMouseLeave={() => setStagePaused(false)}
+        >
+          <div className="hero-folio hero-folio-interactive">
+            <div className="folio-header">
+              <span className="folio-title">HOW A CASE MOVES</span>
+              <span className="folio-stamp">Interactive</span>
+            </div>
 
-              {/* Background ambient circular rings */}
-              <circle cx="230" cy="180" r="160" stroke="#e0e7ff" strokeWidth="1" strokeDasharray="4 6" opacity="0.6" />
-              <circle cx="230" cy="180" r="110" stroke="#c7d2fe" strokeWidth="1" strokeDasharray="3 4" opacity="0.5" />
-
-              {/* Dynamic connecting bezier curve representing confidential correlation */}
-              <path
-                d="M 170 120 C 230 120, 230 230, 290 230"
-                stroke="url(#accentLine)"
-                strokeWidth="3"
-                strokeDasharray="6 6"
-                className="animated-flow-path"
+            <div className="stage-switcher" role="tablist" aria-label="Preview case stages">
+              <span
+                className="stage-thumb"
+                style={{ transform: `translateX(${activeStage * 100}%)` }}
+                aria-hidden="true"
               />
+              {STAGES.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeStage === idx}
+                  className={`stage-tab ${activeStage === idx ? 'is-active' : ''}`}
+                  onClick={() => {
+                    sound.tick();
+                    setStagePaused(true);
+                    setActiveStage(idx);
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
 
-              {/* Central Admin Verification Emblem */}
-              <g transform="translate(205, 155)" filter="url(#softShadow)">
-                <rect width="50" height="50" rx="25" fill="#4338ca" />
-                <circle cx="25" cy="25" r="21" stroke="#818cf8" strokeWidth="1.5" />
-                {/* Shield / check icon inside */}
-                <path d="M 25 14 L 33 18 V 26 C 33 30 29.5 33.5 25 35 C 20.5 33.5 17 30 17 26 V 18 Z" fill="#6366f1" />
-                <path d="M 22 24 L 24.5 26.5 L 29 21.5" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </g>
+            <div key={stage.id} className="stage-panel animate-stage-swap" role="tabpanel">
+              <div className="stage-panel-top">
+                <div className={`case-action-icon ${stage.tone === 'submitted' ? 'icon-brass' : 'icon-forest'}`} aria-hidden="true">
+                  <StageIcon size={22} />
+                </div>
+                <span className="ref-chip">{stage.code}</span>
+              </div>
 
-              {/* Node 1: Left Card - Confidential Lost Report */}
-              <g transform="translate(45, 55)" filter="url(#softShadow)">
-                <rect width="165" height="110" rx="14" fill="url(#cardGrad1)" stroke="#e2e8f0" strokeWidth="1.5" />
-                {/* Status indicator */}
-                <rect x="14" y="16" width="32" height="32" rx="8" fill="#fef3c7" stroke="#fde68a" />
-                <circle cx="30" cy="32" r="5" fill="#d97706" />
-                <rect x="54" y="18" width="85" height="10" rx="5" fill="#0f172a" fillOpacity="0.85" />
-                <rect x="54" y="34" width="60" height="7" rx="3.5" fill="#94a3b8" />
-                {/* Mock detail lines */}
-                <line x1="16" y1="62" x2="148" y2="62" stroke="#f1f5f9" strokeWidth="1.5" />
-                <rect x="16" y="74" width="70" height="8" rx="4" fill="#cbd5e1" />
-                <rect x="16" y="88" width="95" height="8" rx="4" fill="#e2e8f0" />
-                <rect x="120" y="74" width="28" height="20" rx="6" fill="#fef3c7" />
-                <text x="134" y="88" fontSize="8" fontWeight="700" fill="#b45309" textAnchor="middle">LOST</text>
-              </g>
+              <span className="kicker" style={{ marginTop: '0.2rem' }}>{stage.tag}</span>
+              <div className="stage-panel-title">{stage.title}</div>
+              <p className="stage-panel-desc">{stage.desc}</p>
 
-              {/* Node 2: Right Card - Physical Handover Query */}
-              <g transform="translate(250, 195)" filter="url(#softShadow)">
-                <rect width="165" height="110" rx="14" fill="url(#cardGrad2)" stroke="#e2e8f0" strokeWidth="1.5" />
-                {/* Status indicator */}
-                <rect x="14" y="16" width="32" height="32" rx="8" fill="#ecfdf5" stroke="#a7f3d0" />
-                <path d="M 24 32 L 28 36 L 36 28" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                <rect x="54" y="18" width="90" height="10" rx="5" fill="#0f172a" fillOpacity="0.85" />
-                <rect x="54" y="34" width="65" height="7" rx="3.5" fill="#94a3b8" />
-                {/* Mock detail lines */}
-                <line x1="16" y1="62" x2="148" y2="62" stroke="#f1f5f9" strokeWidth="1.5" />
-                <rect x="16" y="74" width="80" height="8" rx="4" fill="#cbd5e1" />
-                <rect x="16" y="88" width="105" height="8" rx="4" fill="#e2e8f0" />
-                <rect x="115" y="74" width="34" height="20" rx="6" fill="#ecfdf5" />
-                <text x="132" y="88" fontSize="8" fontWeight="700" fill="#065f46" textAnchor="middle">FOUND</text>
-              </g>
+              <div className="stage-progress-dots" aria-hidden="true">
+                {STAGES.map((item, idx) => (
+                  <span
+                    key={item.id}
+                    className={`stage-line ${idx <= activeStage ? 'is-filled' : ''}`}
+                  />
+                ))}
+              </div>
 
-              {/* Small floating status chips */}
-              <g transform="translate(18, 205)" filter="url(#softShadow)">
-                <rect width="112" height="32" rx="16" fill="#ffffff" stroke="#e0e7ff" strokeWidth="1" />
-                <circle cx="16" cy="16" r="4" fill="#06b6d4" />
-                <text x="26" y="20" fontSize="10" fontWeight="600" fill="#1e293b">Manual Verification</text>
-              </g>
-
-              <g transform="translate(320, 115)" filter="url(#softShadow)">
-                <rect width="118" height="32" rx="16" fill="#ffffff" stroke="#e0e7ff" strokeWidth="1" />
-                <circle cx="16" cy="16" r="4" fill="#10b981" />
-                <text x="26" y="20" fontSize="10" fontWeight="600" fill="#1e293b">Hard Purge on Match</text>
-              </g>
-            </svg>
-
-            <div className="hero-card-caption">
-              <span className="caption-tag">HUMAN-ADMINISTERED CORRELATION</span>
-              <span className="caption-text">Every submission is matched privately by authorized staff.</span>
+              <div className="stage-panel-foot">
+                <span className={`status-badge status-${stage.tone}`}>
+                  <span className="badge-dot" />
+                  <span>{stage.pill}</span>
+                </span>
+                <span className="stage-step-counter font-mono">0{activeStage + 1} / 03</span>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Two Equal Prominent Primary Actions */}
-      <section className="primary-actions-section" aria-label="Submit Lost Report or Found Query">
-        <div className="actions-header-wrap">
-          <h2 className="actions-section-title">What would you like to do?</h2>
-          <p className="actions-section-desc">
-            Choose the appropriate pathway below. Both processes are confidential and protected by campus administrative oversight.
-          </p>
+      {/* DUAL ACTIONS */}
+      <section
+        ref={actionsRef}
+        className={`reveal ${actionsVisible ? 'is-visible' : ''}`}
+        aria-labelledby="actions-heading"
+      >
+        <div className="section-head section-head-centered">
+          <span className="kicker">START NOW</span>
+          <h2 id="actions-heading" className="section-title">What brings you here?</h2>
         </div>
 
-        <div className="action-cards-grid">
-          {/* Action 1: I Lost an Item */}
-          <Link
+        <div className="dual-action-grid">
+          <SpotlightLink
             to="/report-lost"
-            className="action-card action-card-lost group-interactive"
-            aria-label="Report a lost item - confidential student submission"
+            onClick={() => sound.tick()}
+            className="case-action-card case-action-lost interactive-card"
           >
-            <div className="action-card-top-row">
-              <div className="card-badge-pill badge-pill-lost">
-                CONFIDENTIAL REPORT
+            <div>
+              <div className="case-action-top">
+                <span className="kicker">DOSSIER 01</span>
+                <div className="case-action-icon icon-brass icon-pop" aria-hidden="true">
+                  <FileSearch size={23} />
+                </div>
               </div>
-              <div className="action-card-icon-bubble bubble-lost" aria-hidden="true">
-                <Search size={26} strokeWidth={2.4} />
-              </div>
-            </div>
-
-            <div className="action-card-body">
-              <h3 className="action-card-title">I Lost an Item</h3>
-              <p className="action-card-desc">
-                Submit private details about your lost item. When a matching query is registered, campus staff manually cross-check descriptions and verify ownership before reaching out.
+              <h3 className="case-action-title">I Lost Something</h3>
+              <p className="case-action-desc">
+                Share item details &amp; location. Get a private case code in under 2 minutes.
               </p>
             </div>
+            <span className="btn btn-brass btn-full">
+              <span>File Lost Report</span>
+              <ArrowRight size={17} className="arrow-glide" aria-hidden="true" />
+            </span>
+          </SpotlightLink>
 
-            <div className="action-card-footer">
-              <div className="btn btn-action-lost btn-full">
-                <span>Start Lost Item Report</span>
-                <ArrowRight size={18} className="btn-action-arrow" aria-hidden="true" />
-              </div>
-              <span className="action-card-hint">Approx. 2 minutes &bull; Confidential</span>
-            </div>
-          </Link>
-
-          {/* Action 2: I Found an Item */}
-          <Link
+          <SpotlightLink
             to="/report-found"
-            className="action-card action-card-found group-interactive"
-            aria-label="Report a found item - Good Samaritan registration and physical handover"
+            onClick={() => sound.tick()}
+            className="case-action-card case-action-found interactive-card"
           >
-            <div className="action-card-top-row">
-              <div className="card-badge-pill badge-pill-found">
-                GOOD SAMARITAN
+            <div>
+              <div className="case-action-top">
+                <span className="kicker kicker-forest">DOSSIER 02</span>
+                <div className="case-action-icon icon-forest icon-pop" aria-hidden="true">
+                  <PackagePlus size={23} />
+                </div>
               </div>
-              <div className="action-card-icon-bubble bubble-found" aria-hidden="true">
-                <PackageCheck size={26} strokeWidth={2.4} />
-              </div>
-            </div>
-
-            <div className="action-card-body">
-              <h3 className="action-card-title">I Found an Item</h3>
-              <p className="action-card-desc">
-                Log what you found and get handover guidance. Delivering the physical item to the administration office ensures honest, secure returns without public exposures or fraud.
+              <h3 className="case-action-title">I Found Something</h3>
+              <p className="case-action-desc">
+                Snap a photo, log the spot, and drop it off at Room 102.
               </p>
             </div>
+            <span className="btn btn-primary btn-full">
+              <span>Register Found Item</span>
+              <ArrowRight size={17} className="arrow-glide" aria-hidden="true" />
+            </span>
+          </SpotlightLink>
+        </div>
+      </section>
 
-            <div className="action-card-footer">
-              <div className="btn btn-action-found btn-full">
-                <span>Register Found Item</span>
-                <ArrowRight size={18} className="btn-action-arrow" aria-hidden="true" />
+      {/* 3 COMPACT STEPS */}
+      <section
+        ref={stepsRef}
+        className={`reveal ${stepsVisible ? 'is-visible' : ''}`}
+        aria-labelledby="how-heading"
+      >
+        <div className="section-head section-head-centered">
+          <span className="kicker kicker-forest">HOW IT WORKS</span>
+          <h2 id="how-heading" className="section-title">Simple. Private. Verified.</h2>
+        </div>
+
+        <div className="steps-grid">
+          <article className="step-card interactive-card">
+            <div className="step-card-header">
+              <span className="step-num-mono">01</span>
+              <div className="case-action-icon icon-brass icon-pop" style={{ width: 38, height: 38, borderRadius: 10 }} aria-hidden="true">
+                <ClipboardList size={18} />
               </div>
-              <span className="action-card-hint">Item delivered to Admin &bull; Safe &amp; verified</span>
             </div>
-          </Link>
+            <h3 className="step-card-title">Log a sealed case</h3>
+            <p className="step-card-text">Receive a unique reference code right after submitting.</p>
+          </article>
+
+          <article className="step-card interactive-card">
+            <div className="step-card-header">
+              <span className="step-num-mono">02</span>
+              <div className="case-action-icon icon-forest icon-pop" style={{ width: 38, height: 38, borderRadius: 10 }} aria-hidden="true">
+                <UserCheck size={18} />
+              </div>
+            </div>
+            <h3 className="step-card-title">Staff verify in private</h3>
+            <p className="step-card-text">Authorized admins cross-check reports and photos by hand.</p>
+          </article>
+
+          <article className="step-card interactive-card">
+            <div className="step-card-header">
+              <span className="step-num-mono">03</span>
+              <div className="case-action-icon icon-olive icon-pop" style={{ width: 38, height: 38, borderRadius: 10 }} aria-hidden="true">
+                <CheckCircle2 size={18} />
+              </div>
+            </div>
+            <h3 className="step-card-title">Return &amp; purge</h3>
+            <p className="step-card-text">Personal data and photos are wiped once the case closes.</p>
+          </article>
         </div>
       </section>
 
-      {/* The 3-Step Process Explanation */}
-      <section className="how-it-works-section" aria-labelledby="how-it-works-title">
-        <div className="section-head-centered">
-          <span className="sub-badge-cyan">HOW CAMPUS FIND WORKS</span>
-          <h2 id="how-it-works-title" className="section-title-large">
-            Three steps from report to safe recovery
+      {/* COMPACT PRIVACY CHARTER */}
+      <section
+        ref={charterRef}
+        className={`charter-panel reveal ${charterVisible ? 'is-visible' : ''}`}
+        aria-labelledby="charter-title"
+      >
+        <div>
+          <span className="charter-kicker">
+            <ShieldCheck size={14} aria-hidden="true" />
+            <span>PRIVACY FIRST</span>
+          </span>
+          <h2 id="charter-title" className="charter-title">
+            Your belongings never sit on a public feed.
           </h2>
-          <p className="section-subtitle">
-            A human-driven resolution workflow designed to prevent fraud, protect student identity, and return belongings quickly.
+          <p className="charter-lead" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+            <Building2 size={16} aria-hidden="true" />
+            <span>Physical drop-off &amp; pickup: Admin Office, Room 102</span>
           </p>
         </div>
 
-        <div className="process-steps-grid">
-          <div className="process-card">
-            <div className="step-number-tag" aria-hidden="true">01</div>
-            <div className="process-icon-wrap icon-wrap-indigo">
-              <FileCheck size={22} />
-            </div>
-            <h3 className="process-title">Confidential Submission</h3>
-            <p className="process-text">
-              Students and finders file detailed reports with characteristics, locations, and photos. No details are ever published on a public bulletin or open board.
-            </p>
-          </div>
-
-          <div className="process-card">
-            <div className="step-number-tag" aria-hidden="true">02</div>
-            <div className="process-icon-wrap icon-wrap-cyan">
-              <Search size={22} />
-            </div>
-            <h3 className="process-title">Manual Administrative Match</h3>
-            <p className="process-text">
-              Authorized campus staff compare active lost reports against pending queries. Items in custody are physically verified by staff before notifying the rightful owner.
-            </p>
-          </div>
-
-          <div className="process-card">
-            <div className="step-number-tag" aria-hidden="true">03</div>
-            <div className="process-icon-wrap icon-wrap-emerald">
-              <CheckCircle size={22} />
-            </div>
-            <h3 className="process-title">Permanent Data Purge</h3>
-            <p className="process-text">
-              Upon successful handover, both operational records and uploaded photos are completely hard-deleted from servers. Only an anonymized counter is retained.
-            </p>
-          </div>
-        </div>
+        <ul className="charter-list">
+          <li><EyeOff size={17} aria-hidden="true" /><span><strong>Zero public catalogue</strong> — nothing searchable online</span></li>
+          <li><Lock size={17} aria-hidden="true" /><span><strong>Protected photos</strong> — visible to signed-in staff only</span></li>
+          <li><Trash2 size={17} aria-hidden="true" /><span><strong>Auto-purge on match</strong> — minimal audit count kept</span></li>
+        </ul>
       </section>
 
-      {/* Trust & Community Standards Banner */}
-      <section className="privacy-safeguards-box" aria-label="Privacy and Trust Safeguards">
-        <div className="safeguards-icon-col" aria-hidden="true">
-          <div className="safeguards-shield-bubble">
-            <ShieldCheck size={36} strokeWidth={2.2} />
-          </div>
+      {/* COMPACT FAQ */}
+      <section
+        ref={faqRef}
+        className={`reveal ${faqVisible ? 'is-visible' : ''}`}
+        aria-labelledby="faq-heading"
+      >
+        <div className="section-head">
+          <span className="kicker kicker-forest">QUICK ANSWERS</span>
+          <h2 id="faq-heading" className="section-title">FAQ</h2>
         </div>
-        <div className="safeguards-content-col">
-          <h2 className="safeguards-title">Our Strict Privacy &amp; Integrity Charter</h2>
-          <p className="safeguards-desc">
-            Campus Find is built on the fundamental principle that lost belongings contain sensitive personal information. To eliminate risks of extortion, stalking, or fraudulent claims:
-          </p>
-          <ul className="safeguards-points">
-            <li>
-              <strong>Zero Public Catalogues:</strong> No student, visitor, or search engine can browse lost items or view uploaded photos online.
-            </li>
-            <li>
-              <strong>Human Staff Verification:</strong> Automated algorithms never release items. Verification is conducted in-person by campus administration.
-            </li>
-            <li>
-              <strong>Immediate Storage Clean-Up:</strong> Confirmed matches delete all student contact numbers, roll numbers, and images from disk immediately.
-            </li>
-          </ul>
+
+        <div className="faq-list">
+          {FAQS.map((item) => (
+            <details
+              key={item.q}
+              className="faq-item"
+              onToggle={(e) => {
+                if (e.currentTarget.open) sound.tick();
+              }}
+            >
+              <summary className="faq-question">
+                <span>{item.q}</span>
+                <ChevronDown size={18} className="faq-chevron" aria-hidden="true" />
+              </summary>
+              <div className="faq-answer-wrap">
+                <div className="faq-answer">{item.a}</div>
+              </div>
+            </details>
+          ))}
         </div>
       </section>
     </div>
