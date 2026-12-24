@@ -15,9 +15,16 @@ export function FormField({
   helpText,
   disabled = false,
   autoComplete,
+  maxLength,
+  max,
 }) {
   const isSelect = type === 'select';
   const isTextarea = type === 'textarea';
+  const describedBy = error
+    ? `${id}-error`
+    : helpText
+      ? `${id}-hint`
+      : undefined;
 
   return (
     <div className={`form-group ${error ? 'has-form-error' : ''}`}>
@@ -30,11 +37,9 @@ export function FormField({
             </span>
           )}
         </label>
-        {required ? (
-          <span className="field-required-hint" aria-hidden="true">Required</span>
-        ) : (
-          <span className="field-optional-hint" aria-hidden="true">Optional</span>
-        )}
+        <span className={`field-tag ${required ? 'field-tag-required' : ''}`} aria-hidden="true">
+          {required ? 'Required' : 'Optional'}
+        </span>
       </div>
 
       {isSelect ? (
@@ -46,22 +51,22 @@ export function FormField({
             onChange={onChange}
             disabled={disabled}
             className={`form-control form-select ${error ? 'has-error' : ''}`}
-            aria-invalid={!!error}
-            aria-describedby={error ? `${id}-error` : helpText ? `${id}-hint` : undefined}
+            aria-invalid={Boolean(error)}
+            aria-describedby={describedBy}
             required={required}
           >
-            <option value="">{placeholder || 'Select category...'}</option>
+            <option value="">{placeholder || 'Select an option...'}</option>
             {options.map((opt) => (
               <option key={opt.value || opt} value={opt.value || opt}>
                 {opt.label || opt}
               </option>
             ))}
           </select>
-          <div className="select-arrow-indicator" aria-hidden="true">
+          <span className="select-arrow-indicator" aria-hidden="true">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="6 9 12 15 18 9"></polyline>
+              <polyline points="6 9 12 15 18 9" />
             </svg>
-          </div>
+          </span>
         </div>
       ) : isTextarea ? (
         <textarea
@@ -71,10 +76,11 @@ export function FormField({
           onChange={onChange}
           placeholder={placeholder}
           rows={rows}
+          maxLength={maxLength}
           disabled={disabled}
           className={`form-control ${error ? 'has-error' : ''}`}
-          aria-invalid={!!error}
-          aria-describedby={error ? `${id}-error` : helpText ? `${id}-hint` : undefined}
+          aria-invalid={Boolean(error)}
+          aria-describedby={describedBy}
           required={required}
         />
       ) : (
@@ -85,11 +91,13 @@ export function FormField({
           value={value}
           onChange={onChange}
           placeholder={placeholder}
+          maxLength={maxLength}
+          max={max}
           disabled={disabled}
           autoComplete={autoComplete}
           className={`form-control ${error ? 'has-error' : ''}`}
-          aria-invalid={!!error}
-          aria-describedby={error ? `${id}-error` : helpText ? `${id}-hint` : undefined}
+          aria-invalid={Boolean(error)}
+          aria-describedby={describedBy}
           required={required}
         />
       )}

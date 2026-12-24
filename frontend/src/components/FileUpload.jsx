@@ -1,5 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { UploadCloud, X, RefreshCw, CheckCircle2, AlertCircle, FileImage, ShieldAlert } from 'lucide-react';
+import { UploadCloud, X, RefreshCw, CheckCircle2, AlertCircle, FileImage } from 'lucide-react';
+import { validateImageFile } from '../utils/constants';
+import { sound } from '../utils/sounds';
 
 export function FileUpload({
   id,
@@ -7,29 +9,44 @@ export function FileUpload({
   file,
   onChange,
   onRemove,
+  onValidationError,
   error,
   required = false,
-  accept = 'image/*',
-  helpText = 'PNG, JPEG, WebP up to 5MB',
+  accept = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp',
+  helpText = 'PNG, JPEG, or WebP up to 5 MB',
   disabled = false,
 }) {
   const inputRef = useRef(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
-  // Generate and manage thumbnail object URL
   useEffect(() => {
     if (file && file instanceof File && file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
-
       return () => {
         URL.revokeObjectURL(url);
       };
-    } else {
-      setPreviewUrl(null);
     }
+    setPreviewUrl(null);
+    return undefined;
   }, [file]);
+
+  const handleSelectedFile = (candidate) => {
+    if (!candidate) return;
+    const validationErr = validateImageFile(candidate, { required });
+    if (validationErr) {
+      sound.error();
+      if (inputRef.current) inputRef.current.value = '';
+      if (onValidationError) {
+        onValidationError(validationErr);
+      }
+      onRemove();
+      return;
+    }
+    if (onValidationError) onValidationError('');
+    onChange(candidate);
+  };
 
   const handleBoxClick = () => {
     if (!disabled && inputRef.current) {
@@ -39,7 +56,7 @@ export function FileUpload({
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
-      onChange(e.target.files[0]);
+      handleSelectedFile(e.target.files[0]);
     }
   };
 
@@ -57,23 +74,22 @@ export function FileUpload({
     e.preventDefault();
     setIsDragOver(false);
     if (!disabled && e.dataTransfer.files && e.dataTransfer.files[0]) {
-      onChange(e.dataTransfer.files[0]);
+      handleSelectedFile(e.dataTransfer.files[0]);
     }
   };
 
   const handleRemove = (e) => {
     if (e) e.stopPropagation();
     if (inputRef.current) inputRef.current.value = '';
+    if (onValidationError) onValidationError('');
     onRemove();
   };
 
-  // Helper to format bytes into readable size
   const formatFileSize = (bytes) => {
-    if (!bytes || bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    if (!bytes) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
   return (
@@ -90,12 +106,12 @@ export function FileUpload({
         {file ? (
           <span className="file-status-badge">
             <CheckCircle2 size={13} aria-hidden="true" />
-            <span>Ready for Upload</span>
+            <span>Attached</span>
           </span>
-        ) : required ? (
-          <span className="field-required-hint" aria-hidden="true">Required</span>
         ) : (
-          <span className="field-optional-hint" aria-hidden="true">Optional</span>
+          <span className={`field-tag ${required ? 'field-tag-required' : ''}`} aria-hidden="true">
+            {required ? 'Required' : 'Optional'}
+          </span>
         )}
       </div>
 
@@ -108,7 +124,8 @@ export function FileUpload({
         onChange={handleFileChange}
         disabled={disabled}
         style={{ display: 'none' }}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : `${id}-help`}
       />
 
       {!file ? (
@@ -119,35 +136,35 @@ export function FileUpload({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           role="button"
-          tabIndex={0}
-          aria-label={`${label}. Click or drag image file here.`}
+          tabIndex={disabled ? -1 : 0}
+          aria-label={`${label}. Choose or drag a PNG, JPEG, or WebP image under 5 MB.`}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
+            if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
               e.preventDefault();
               handleBoxClick();
             }
           }}
         >
-          <div className="upload-icon-container" aria-hidden="true">
-            <UploadCloud size={30} strokeWidth={2.2} />
+          <div className="upload-icon-wrap" aria-hidden="true">
+            <UploadCloud size={22} />
           </div>
           <div className="upload-cta-text">
-            <span className="upload-action-primary">Choose a photo</span> or drag and drop
+            <span className="upload-cta-primary">Choose a photo</span> or drag and drop
           </div>
-          <p className="upload-constraints-text">{helpText}</p>
+          <p id={`${id}-help`} className="upload-constraints-text">{helpText}</p>
         </div>
       ) : (
-        <div className="file-preview-card animate-scale-up">
+        <div className="file-preview-card animate-fade-in">
           <div className="file-preview-content">
             {previewUrl ? (
               <img
                 src={previewUrl}
-                alt="Selected item photo preview"
+                alt={`Preview of ${file.name}`}
                 className="file-preview-thumbnail"
               />
             ) : (
-              <div className="file-preview-icon-placeholder" aria-hidden="true">
-                <FileImage size={28} />
+              <div className="upload-icon-wrap" aria-hidden="true">
+                <FileImage size={22} />
               </div>
             )}
 
@@ -156,7 +173,7 @@ export function FileUpload({
                 {file.name}
               </span>
               <span className="file-preview-size">
-                {formatFileSize(file.size)} &bull; Ready for upload
+                {formatFileSize(file.size)} &bull; Ready to submit
               </span>
             </div>
           </div>
@@ -167,17 +184,17 @@ export function FileUpload({
               className="btn btn-secondary btn-sm"
               onClick={handleBoxClick}
               disabled={disabled}
-              aria-label="Change selected file"
+              aria-label={`Replace ${label}`}
             >
               <RefreshCw size={13} aria-hidden="true" />
-              <span>Change</span>
+              <span>Replace</span>
             </button>
             <button
               type="button"
               className="btn btn-danger-link btn-sm"
               onClick={handleRemove}
               disabled={disabled}
-              aria-label="Remove selected file"
+              aria-label={`Remove ${label}`}
             >
               <X size={14} aria-hidden="true" />
               <span>Remove</span>
@@ -187,7 +204,7 @@ export function FileUpload({
       )}
 
       {error && (
-        <div id={`${id}-error`} className="error-text" role="alert" style={{ marginTop: '0.4rem' }}>
+        <div id={`${id}-error`} className="error-text" role="alert">
           <AlertCircle size={14} aria-hidden="true" />
           <span>{error}</span>
         </div>
